@@ -1,10 +1,10 @@
 TurnScout 2 | Gladion v1.1 | Gen 9 Random Battle singles
 
 1. Extract this whole folder to a permanent location. Tested with 64-bit Python 3.10.
-2. Run Start Gladion.cmd and wait for Ready. Leave the window open. The workspace
-   copy can use its preinstalled dependencies. Extracted copies install Python
-   dependencies from PyPI into a private .venv on the first run. The model, encoder
-   and set priors are already included. No API key, Qwen or Claude needed.
+2. Gladion is not included. Add your own copy to the engine folder first: the file
+   list and links are in README.md, under Add Gladion. Then run Start Gladion.cmd
+   and wait for Ready. Leave the window open. The first run installs Python
+   dependencies from PyPI into a private .venv. No API key, Qwen or Claude needed.
 3. Disable the previous TurnScout in edge://extensions or chrome://extensions.
    Enable Developer mode > Load unpacked > select the extension subfolder.
 4. Reload play.pokemonshowdown.com and use the classic desktop client. Start a
@@ -41,7 +41,7 @@ No live ladder test. Offline replay decisions check legality, not playing streng
 Sources
 https://huggingface.co/Panure/gladion-v1.1-22m revision 2958c718436db473f7afa8c33ea0a42bb7ab288e
 https://github.com/SlimSeb/Elsa-Mina/tree/main/tools/gladion commit adb45d5f38228ea8ae39e670c84d8195d8ac29fe
-See engine/LICENSE and engine/README.md. Model SHA-256 checked at startup.
+Their licenses are on those pages. Model SHA-256 checked at startup.
 See NOTICE.txt for calculator credits. In source: npm ci, then
 npx esbuild ui.js --bundle --target=chrome115 --outfile=../extension/scout.js
 Run node test.cjs there for the fallback UI tests. Run python engine/server.py

@@ -1,0 +1,10 @@
+# Python install, created by Start Gladion.cmd on first run
+.venv/
+__pycache__/
+node_modules/
+
+# Gladion is not included. Everyone adds their own copy (see README.md).
+# Only TurnScout's own files in engine/ are uploaded.
+/engine/*
+!/engine/server.py
+!/engine/requirements.txt
