@@ -1,0 +1,47 @@
+TurnScout 2 | Gladion v1.1 | Gen 9 Random Battle singles
+
+1. Extract this whole folder to a permanent location. Tested with 64-bit Python 3.10.
+2. Run Start Gladion.cmd and wait for Ready. Leave the window open. The workspace
+   copy can use its preinstalled dependencies. Extracted copies install Python
+   dependencies from PyPI into a private .venv on the first run. The model, encoder
+   and set priors are already included. No API key, Qwen or Claude needed.
+3. Disable the previous TurnScout in edge://extensions or chrome://extensions.
+   Enable Developer mode > Load unpacked > select the extension subfolder.
+4. Reload play.pokemonshowdown.com and use the classic desktop client. Start a
+   Gen 9 Random Battle from the beginning for the most accurate team history.
+   Look for Model online and the Gladion choice above the calculator fallback.
+5. Manual is the default. Alt+1 to Alt+4 selects a regular move outside chat.
+   Allow model Tera includes Tera actions. Uncheck to restrict to non-Tera plays.
+   Turn off Gladion for the fallback calculator only. Drag the header to reposition.
+6. For automated play, use a Showdown-registered bot. Request approval via /ht,
+   Something else > I want to register my bot. Confirm the registered username
+   in the panel only after approval. Confirmation checks the local username,
+   not the server registry. Enable Auto-play for one game, then optionally
+   Auto-queue one game on Home with Random Battle selected. Stay on the game.
+   Escape or Stop both stops future actions. Cancel submitted choices or a pending
+   search in Showdown itself. Closing the server alone leaves fallback play active.
+   https://www.smogon.com/forums/threads/bot-rules-and-resources.3790254/
+
+How it works
+The extension sends a filtered battle log and the player's team and request data
+to http://127.0.0.1:18741/choose through its service worker. It excludes chat and
+login data. The server reconstructs the battle with poke-env 0.16.1 and uses the
+released ONNX weights and Python encoder. It returns ranked legal actions. No live
+model training, cloud API, text reasoning or deep tree search. The model has its
+own set priors. User-supplied PKMNExperience data informs the separate calculator
+and fallback, including known opponent switch-ins and likely coverage. These are
+estimates. A switch may be defensive, forced, or a bluff.
+
+The server binds only to the loopback address. Ctrl+C stops it. If the model is
+unavailable, parsing fails or the response takes over 2.2 seconds, check the
+fallback indicator. Be prepared to take over for unusual situations, animation
+delays or client revisions. Automated play is not guaranteed to win.
+No live ladder test. Offline replay decisions check legality, not playing strength.
+
+Sources
+https://huggingface.co/Panure/gladion-v1.1-22m revision 2958c718436db473f7afa8c33ea0a42bb7ab288e
+https://github.com/SlimSeb/Elsa-Mina/tree/main/tools/gladion commit adb45d5f38228ea8ae39e670c84d8195d8ac29fe
+See engine/LICENSE and engine/README.md. Model SHA-256 checked at startup.
+See NOTICE.txt for calculator credits. In source: npm ci, then
+npx esbuild ui.js --bundle --target=chrome115 --outfile=../extension/scout.js
+Run node test.cjs there for the fallback UI tests. Run python engine/server.py
