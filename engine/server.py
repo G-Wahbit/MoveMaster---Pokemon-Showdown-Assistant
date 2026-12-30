@@ -98,7 +98,7 @@ STATS=dict(served=0,failed=0,total_ms=0.0,started=time.time())
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def allowed(self):
-        return self.headers.get("Host")=="127.0.0.1:18741" and self.headers.get("X-TurnScout")=="2"
+        return self.headers.get("Host")=="127.0.0.1:18741" and "2" in (self.headers.get("X-MoveMaster"),self.headers.get("X-TurnScout"))
     def reply(self,status,data):
         raw=json.dumps(data).encode()
         self.send_response(status)
@@ -132,6 +132,6 @@ if __name__=="__main__":
     if "--test" not in sys.argv:
         with HTTPServer(("127.0.0.1",18741),Handler) as server:
             print("Ready on 127.0.0.1:18741. Leave open during battles. Ctrl+C stops.",flush=True)
-            print("TurnScout shows Gladion online in its header once it connects.",flush=True)
+            print("MoveMaster shows Gladion online in its header once it connects.",flush=True)
             server.serve_forever()
 

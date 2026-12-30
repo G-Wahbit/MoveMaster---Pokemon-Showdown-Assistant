@@ -1,16 +1,23 @@
 // Isolated extension context. Only known Showdown battle events reach the local engine.
 let busy=false,next
 const post=(kind,token,result)=>window.postMessage({kind,token,result},location.origin)
+const FORMATS=['gen9ou','gen9uu','gen9ru']
 window.addEventListener('message',async e=>{
  if(e.source!==window||e.origin!==location.origin)return
  const d=e.data
- if(d?.kind==='turnscout.health'){
+ if(d?.kind==='movemaster.health'){
   if(!Number.isSafeInteger(d.token))return
-  try{post('turnscout.healthResult',d.token,await chrome.runtime.sendMessage({health:true}))}
-  catch{post('turnscout.healthResult',d.token,{ok:false})}
+  try{post('movemaster.healthResult',d.token,await chrome.runtime.sendMessage({health:true}))}
+  catch{post('movemaster.healthResult',d.token,{ok:false})}
   return
  }
- if(d?.kind!=='turnscout.ask')return
+ if(d?.kind==='movemaster.sets'){
+  if(!Number.isSafeInteger(d.token)||!FORMATS.includes(d.format))return
+  try{post('movemaster.setsResult',d.token,await chrome.runtime.sendMessage({sets:d.format}))}
+  catch{post('movemaster.setsResult',d.token,{error:'Bridge offline'})}
+  return
+ }
+ if(d?.kind!=='movemaster.ask')return
  const {token,packet}=d,timeout=Math.min(10000,Math.max(500,Number(d.timeout)||1800))
  if(!Number.isSafeInteger(token)||!Array.isArray(packet?.lines)||packet.lines.length>4000)return
  if(busy){next={token,packet,timeout};return}
@@ -18,8 +25,8 @@ window.addEventListener('message',async e=>{
  await run({token,packet,timeout})
 })
 async function run({token,packet,timeout}){
- try{post('turnscout.result',token,await chrome.runtime.sendMessage({packet,timeout}))}
- catch{post('turnscout.result',token,{error:'Bridge offline'})}
+ try{post('movemaster.result',token,await chrome.runtime.sendMessage({packet,timeout}))}
+ catch{post('movemaster.result',token,{error:'Bridge offline'})}
  if(next){const job=next;next=null;return run(job)}
  busy=false
 }

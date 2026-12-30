@@ -1,8 +1,32 @@
-// Service worker. The only code that talks to the local Gladion server.
+// Service worker. The only code that talks to the local Gladion server or downloads set data.
 const ENGINE='http://127.0.0.1:18741'
-const HEADERS={'X-TurnScout':'2'}
+// X-TurnScout keeps servers from before the rename working.
+const HEADERS={'X-MoveMaster':'2','X-TurnScout':'2'}
+const FORMATS=['gen9ou','gen9uu','gen9ru']
+const WEEK=7*24*3600*1000
+async function sets(format){
+ const key='sets.'+format
+ const saved=(await chrome.storage.local.get(key))[key]
+ if(saved&&Date.now()-saved.at<WEEK)return {sets:saved.data,cached:true}
+ try{
+  const r=await fetch('https://data.pkmn.cc/sets/'+format+'.json',{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)})
+  if(!r.ok)throw new Error('HTTP '+r.status)
+  const text=await r.text()
+  if(text.length>4000000)throw new Error('Too large')
+  const data=JSON.parse(text)
+  await chrome.storage.local.set({[key]:{at:Date.now(),data}})
+  return {sets:data}
+ }catch{
+  return saved?{sets:saved.data,cached:true,stale:true}:{error:'Set data unavailable'}
+ }
+}
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
  if(sender.id!==chrome.runtime.id||sender.origin!=='https://play.pokemonshowdown.com')return
+ if(typeof msg?.sets==='string'){
+  if(!FORMATS.includes(msg.sets))return
+  sets(msg.sets).then(reply)
+  return true
+ }
  if(msg?.health===true){
   fetch(ENGINE+'/health',{headers:HEADERS,credentials:'omit',redirect:'error',signal:AbortSignal.timeout(1500)})
   .then(async r=>{

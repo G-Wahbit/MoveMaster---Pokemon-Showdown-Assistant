@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "TurnScout | Gladion 1.1",
-  "version": "3.0.0",
-  "description": "Matchup, speed and damage insight for Pokémon Showdown, with local Gladion 1.1 rankings and registered-bot controls.",
+  "name": "MoveMaster",
+  "version": "4.0.0",
+  "description": "Battle insight and an in-game overlay for Pokémon Showdown, with local Gladion 1.1 rankings, OU/UU/RU support and registered-bot controls.",
   "content_scripts": [
     {
       "matches": [
@@ -28,12 +28,16 @@
     "service_worker": "worker.js"
   },
   "host_permissions": [
-    "http://127.0.0.1/*"
+    "http://127.0.0.1/*",
+    "https://data.pkmn.cc/*"
   ],
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
-  }
+  },
+  "permissions": [
+    "storage"
+  ]
 }
