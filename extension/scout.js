@@ -26495,20 +26495,16 @@
   var require_link = __commonJS({
     "link.js"(exports, module) {
       var initial = /* @__PURE__ */ new WeakMap();
-      function packet2(room, o = {}) {
+      function packet2(room) {
         const b = room?.battle, req = room?.request || b?.request;
         if (!req?.side?.pokemon || req.wait || !Array.isArray(b?.stepQueue)) return;
-        const lines = b.stepQueue.filter((l) => typeof l === "string" && /^\|(?:switch|drag|move|turn|faint|replace|detailschange|swap|cant|start|upkeep|fieldactivate|gen|tier|gametype|teamsize|clearpoke|poke|teampreview|inactive|inactiveoff|-[a-z0-9]+)(?:\||$)/.test(l));
-        if (!req.teamPreview && !lines.some((l) => l.startsWith("|switch|"))) return;
-        if (req.teamPreview && !o.preview) return;
+        const lines = b.stepQueue.filter((l) => typeof l === "string" && /^\|(?:switch|drag|move|turn|faint|replace|detailschange|swap|cant|start|upkeep|fieldactivate|gen|tier|gametype|teamsize|-[a-z0-9]+)(?:\||$)/.test(l));
+        if (!lines.some((l) => l.startsWith("|switch|"))) return;
         const keep = (x, names) => Object.fromEntries(names.split(" ").filter((k) => k in x).map((k) => [k, x[k]]));
-        const side = { name: "me", id: req.side.id, pokemon: req.side.pokemon.map((p) => keep(p, "ident details condition active stats moves baseAbility item pokeball ability teraType terastallized commanding reviving")) };
-        const request = { side, ...keep(req, "rqid forceSwitch noCancel teamPreview maxChosenTeamSize"), active: req.active?.map((a) => ({ ...keep(a, "trapped maybeTrapped canTerastallize"), moves: a.moves.map((m) => keep(m, "move id pp maxpp target disabled")) })) };
-        if (!request.active) delete request.active;
+        const side = { name: "me", id: req.side.id, pokemon: req.side.pokemon.map((p) => keep(p, "ident details condition active stats moves baseAbility item pokeball ability teraType terastallized")) };
+        const request = { side, ...keep(req, "rqid forceSwitch noCancel"), active: req.active?.map((a) => ({ ...keep(a, "trapped maybeTrapped canTerastallize"), moves: a.moves.map((m) => keep(m, "move id pp maxpp target disabled")) })) };
         if (!initial.has(b) && b.turn === 1 && !req.forceSwitch && lines.some((l) => l === "|turn|1")) initial.set(b, { at: lines.length, request: JSON.parse(JSON.stringify(request)) });
-        const out = { request, lines, first: initial.get(b) };
-        if (o.format) Object.assign(out, { format: o.format, room: String(o.room || "").slice(0, 80), budget_ms: o.budget });
-        return out;
+        return { request, lines, first: initial.get(b) };
       }
       var { refine } = require_tactics();
       function select2(result, opts, me, side, canTera, x, a, engine = "Gladion 1.1") {
@@ -26519,7 +26515,7 @@
           if (!o) continue;
           const label = c.type === "move" ? me.moves[c.pos] : side[c.pos]?.name;
           if (!label) continue;
-          list.push({ ...o, score: c.score, tera: !!c.tera, label: (c.tera ? "Tera + " : "") + label, why: engine === "Foul Play" ? "Top choice of Foul Play's search" + (result.iterations ? " (" + Number(result.iterations).toLocaleString("en") + " simulations)" : "") : "Top choice of the Gladion 1.1 policy network" });
+          list.push({ ...o, score: c.score, tera: !!c.tera, label: (c.tera ? "Tera + " : "") + label, why: engine === "MoveMaster search" ? "Top choice of the search" + (result.iterations ? " (" + Number(result.iterations).toLocaleString("en") + " simulations)" : "") : "Top choice of the Gladion 1.1 policy network" });
         }
         if (!list.length || !x) return list[0];
         try {
@@ -26759,6 +26755,327 @@
     }
   });
 
+  // native.js
+  var require_native = __commonJS({
+    "native.js"(exports, module) {
+      var { Pokemon, Generations, toID: id2 } = require_dist();
+      var { find: find2 } = require_core();
+      var gen = Generations.get(9);
+      var UP = (s) => (s == null ? "" : id2(s)).toUpperCase() || "NONE";
+      var STATUS = { brn: "BURN", par: "PARALYZE", slp: "SLEEP", frz: "FREEZE", psn: "POISON", tox: "TOXIC" };
+      var WEATHER = { sunnyday: "SUN", raindance: "RAIN", sandstorm: "SAND", hail: "HAIL", snow: "SNOW", snowscape: "SNOW", desolateland: "HARSHSUN", primordialsea: "HEAVYRAIN", deltastream: "DELTASTREAM" };
+      var TERRAIN = { electricterrain: "ELECTRICTERRAIN", psychicterrain: "PSYCHICTERRAIN", mistyterrain: "MISTYTERRAIN", grassyterrain: "GRASSYTERRAIN" };
+      var VOLATILES = new Set("AQUARING ATTRACT AUTOTOMIZE BANEFULBUNKER BIDE BOUNCE BURNINGBULWARK CHARGE CONFUSION CURSE DEFENSECURL DESTINYBOND DIG DISABLE DIVE ELECTRIFY ELECTROSHOT EMBARGO ENCORE ENDURE FLASHFIRE FLINCH FLY FOCUSENERGY FOLLOWME FORESIGHT FREEZESHOCK GASTROACID GEOMANCY GLAIVERUSH GRUDGE HEALBLOCK HELPINGHAND ICEBURN IMPRISON INGRAIN KINGSSHIELD LASERFOCUS LEECHSEED LIGHTSCREEN LOCKEDMOVE MAGICCOAT MAGNETRISE MAXGUARD METEORBEAM MINIMIZE MIRACLEEYE MUSTRECHARGE NIGHTMARE NORETREAT OCTOLOCK PARTIALLYTRAPPED PERISH4 PERISH3 PERISH2 PERISH1 PHANTOMFORCE POWDER POWERSHIFT POWERTRICK PROTECT PROTOSYNTHESISATK PROTOSYNTHESISDEF PROTOSYNTHESISSPA PROTOSYNTHESISSPD PROTOSYNTHESISSPE QUARKDRIVEATK QUARKDRIVEDEF QUARKDRIVESPA QUARKDRIVESPD QUARKDRIVESPE RAGE RAGEPOWDER RAZORWIND REFLECT ROOST SALTCURE SHADOWFORCE SKULLBASH SKYATTACK SKYDROP SILKTRAP SLOWSTART SMACKDOWN SNATCH SOLARBEAM SOLARBLADE SPARKLINGARIA SPIKYSHIELD SPOTLIGHT STOCKPILE SUBSTITUTE SYRUPBOMB TARSHOT TAUNT TELEKINESIS THROATCHOP TRUANT TORMENT TYPECHANGE UNBURDEN UPROAR YAWN TRAPPED".split(" "));
+      var TIMED = { reflect: 5, lightscreen: 5, auroraveil: 5, tailwind: 4, safeguard: 5, mist: 5 };
+      var CONDITIONS = ["auroraveil", "craftyshield", "healingwish", "lightscreen", "luckychant", "lunardance", "matblock", "mist", "protect", "quickguard", "reflect", "safeguard", "spikes", "stealthrock", "stickyweb", "tailwind", "toxiccount", "toxicspikes", "wideguard"];
+      var species = (n) => gen.species.get(id2(n));
+      var pick = (a, r) => a[Math.floor(r() * a.length)];
+      var clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      var nameOf = (p) => p?.speciesForme || p?.species?.name || String(p?.details || p?.name || "").split(",")[0];
+      function mon(o) {
+        const types = (o.types || ["Normal"]).map(UP).concat("TYPELESS").slice(0, 2);
+        const base = (o.baseTypes || o.types || ["Normal"]).map(UP).concat("TYPELESS").slice(0, 2);
+        const moves = [...o.moves.slice(0, 4).map((m) => UP(m.id) + ";" + !!m.disabled + ";" + clamp(Math.round(m.pp ?? 16), 0, 64))];
+        while (moves.length < 4) moves.push("NONE;true;0");
+        const s = o.stats;
+        return [
+          UP(o.species),
+          o.level || 100,
+          types[0],
+          types[1],
+          base[0],
+          base[1],
+          Math.max(0, Math.round(o.hp)),
+          Math.max(1, Math.round(o.maxhp)),
+          UP(o.ability),
+          UP(o.baseAbility || o.ability),
+          UP(o.item),
+          UP(o.nature || "serious"),
+          (o.evs || [85, 85, 85, 85, 85, 85]).join(";"),
+          s.atk,
+          s.def,
+          s.spa,
+          s.spd,
+          s.spe,
+          STATUS[o.status] || "NONE",
+          o.restTurns || 0,
+          o.sleepTurns || 0,
+          o.weight || 1,
+          ...moves,
+          false,
+          !!o.terastallized,
+          UP(o.teraType || o.types?.[0] || "normal")
+        ].join(",");
+      }
+      var EMPTY = mon({ species: "none", hp: 0, maxhp: 1, stats: { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }, moves: [] });
+      function side(o) {
+        const mons = o.mons.slice(0, 6).map(mon);
+        while (mons.length < 6) mons.push(EMPTY);
+        const c = o.conditions || {}, b = o.boosts || {}, d = o.durations || {};
+        return [
+          ...mons,
+          clamp(o.active | 0, 0, 5),
+          CONDITIONS.map((k) => c[k] | 0).join(";"),
+          (o.volatiles || []).map((v) => v + ":").join(""),
+          [d.confusion | 0, d.encore | 0, d.lockedmove | 0, d.slowstart | 0, d.taunt | 0, d.yawn | 0].join(";"),
+          o.sub | 0,
+          b.atk | 0,
+          b.def | 0,
+          b.spa | 0,
+          b.spd | 0,
+          b.spe | 0,
+          b.accuracy | 0,
+          b.evasion | 0,
+          0,
+          0,
+          0,
+          0,
+          !!o.forceSwitch,
+          "NONE",
+          false,
+          false,
+          !!o.forceTrapped,
+          "move:none",
+          false
+        ].join("=");
+      }
+      function field(b) {
+        const w = WEATHER[id2(b?.weather)];
+        const pw = (b?.pseudoWeather || []).map((v) => [id2(v[0]), Number(v[2]) || Number(v[1]) || 0]);
+        const t = pw.find(([k]) => TERRAIN[k]), tr = pw.find(([k]) => k === "trickroom");
+        return [(w || "NONE") + ";" + (w ? Number(b.weatherTimeLeft) || Number(b.weatherMinTimeLeft) || 5 : -1), (t ? TERRAIN[t[0]] : "NONE") + ";" + (t ? t[1] || 5 : 0), tr ? "true;" + (tr[1] || 5) : "false;0"];
+      }
+      function sideConditions(s, active) {
+        const out = {};
+        for (const [k, v] of Object.entries(s?.sideConditions || {})) {
+          const key = id2(k);
+          if (["spikes", "toxicspikes"].includes(key)) out[key] = Number(v?.[1]) || 1;
+          else if (["stealthrock", "stickyweb"].includes(key)) out[key] = 1;
+          else if (TIMED[key]) out[key] = Number(v?.[2]) || Number(v?.[3]) || TIMED[key];
+        }
+        if (active?.status === "tox") out.toxiccount = Math.max(1, Number(active.statusData?.toxicTurns) || 1);
+        return out;
+      }
+      function activeState(p, maxhp) {
+        const vol = Object.keys(p?.volatiles || {}).map(id2);
+        const out = { boosts: { ...p?.boosts }, volatiles: [], durations: {}, sub: 0 };
+        for (const v of vol) {
+          const u = v.toUpperCase();
+          if (VOLATILES.has(u)) out.volatiles.push(u);
+          if (["protosynthesis", "quarkdrive"].includes(v)) {
+            const st = id2(p.volatiles[v]?.[1] || "").slice(0, 3) || "atk";
+            if (VOLATILES.has(u + st.toUpperCase())) out.volatiles.push(u + st.toUpperCase());
+          }
+        }
+        if (out.volatiles.includes("SUBSTITUTE")) out.sub = Math.floor(maxhp / 4);
+        if (out.volatiles.includes("CONFUSION")) out.durations.confusion = 2;
+        if (out.volatiles.includes("TAUNT")) out.durations.taunt = 3;
+        if (out.volatiles.includes("ENCORE")) out.durations.encore = 3;
+        if (out.volatiles.includes("YAWN")) out.durations.yawn = 1;
+        const tc = p?.volatiles?.typechange?.[1];
+        if (typeof tc === "string" && !out.volatiles.includes("TYPECHANGE")) {
+          out.volatiles.push("TYPECHANGE");
+        }
+        if (typeof tc === "string") out.types = tc.split("/").filter(Boolean);
+        return out;
+      }
+      var statsOf = (name, level, nature, evs) => {
+        try {
+          const pk = new Pokemon(gen, name, { level, nature: nature || "Serious", evs: evs || { hp: 85, atk: 85, def: 85, spa: 85, spd: 85, spe: 85 } });
+          return { maxhp: pk.maxHP(), stats: pk.rawStats };
+        } catch {
+          return { maxhp: 300, stats: { atk: 200, def: 200, spa: 200, spd: 200, spe: 200 } };
+        }
+      };
+      var evList = (e) => e ? ["hp", "atk", "def", "spa", "spd", "spe"].map((k) => clamp(Number(e[k]) || 0, 0, 252)) : void 0;
+      function mine(req, near) {
+        const team = req?.side?.pokemon || [];
+        const activeIdx = Math.max(0, team.findIndex((p) => p.active));
+        const mons = team.map((p, i) => {
+          const name = nameOf(p), sp = species(name), cond = String(p.condition || "");
+          const m = cond.match(/^(\d+)\/(\d+)/), fainted = /fnt/.test(cond);
+          const status2 = cond.split(" ")[1] && !fainted ? cond.split(" ")[1] : "";
+          const activeMoves = i === activeIdx ? req.active?.[0]?.moves || null : null;
+          const moves = (p.moves || []).map((mv, k) => {
+            const am = activeMoves?.find((x) => id2(x.id || x.move) === id2(mv)) || activeMoves?.[k];
+            return { id: mv, pp: am?.pp ?? gen.moves.get(id2(mv))?.pp ?? 16, disabled: !!am?.disabled };
+          });
+          const tera = typeof p.terastallized === "string" && p.terastallized;
+          const client = (near?.pokemon || []).find((c) => id2(nameOf(c)) === id2(name));
+          return {
+            species: name,
+            level: Number(String(p.details).match(/, L(\d+)/)?.[1]) || 100,
+            types: sp?.types || ["Normal"],
+            hp: fainted ? 0 : Number(m?.[1]) || 0,
+            maxhp: Number(m?.[2]) || statsOf(sp?.name || name, 100).maxhp,
+            ability: p.ability || p.baseAbility,
+            baseAbility: p.baseAbility || p.ability,
+            item: p.item,
+            stats: p.stats || statsOf(name, 100).stats,
+            status: status2,
+            sleepTurns: Number(client?.statusData?.sleepTurns) || 0,
+            weight: sp?.weightkg || 1,
+            moves,
+            terastallized: !!tera,
+            teraType: tera || p.teraType
+          };
+        });
+        return { mons, active: activeIdx };
+      }
+      function wpick(obj, r, skip = () => false) {
+        const e = Object.entries(obj || {}).filter(([k, w]) => w > 0 && !skip(id2(k)));
+        const t = e.reduce((a, [, w]) => a + w, 0);
+        if (!t) return void 0;
+        let x = r() * t;
+        for (const [k, w] of e) if ((x -= w) <= 0) return k;
+        return e[e.length - 1][0];
+      }
+      var LOCKED = (i) => /^choice/.test(i) || i === "assaultvest";
+      var isStatus = (m) => gen.moves.get(id2(m))?.category === "Status";
+      var ukey = (usage2, name) => {
+        if (!usage2) return null;
+        if (!usage2.__ix) Object.defineProperty(usage2, "__ix", { value: new Map(Object.keys(usage2).map((k) => [id2(k), k])) });
+        const n = id2(name);
+        return usage2[usage2.__ix.get(n) || usage2.__ix.get(n.replace(/tera$/, ""))] || null;
+      };
+      function spreadOf(key) {
+        const m = String(key || "").match(/^(\w+):(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d+)$/);
+        return m ? { nature: m[1], evs: { hp: +m[2], atk: +m[3], def: +m[4], spa: +m[5], spd: +m[6], spe: +m[7] } } : null;
+      }
+      function fromUsage(u, seen, item, ability, r) {
+        const usedStatus = seen.some(isStatus);
+        const it = item ?? id2(wpick(u.items, r, (k) => k === "nothing" || usedStatus && LOCKED(k)) || "");
+        const locked = LOCKED(it);
+        const moves = [...seen], pool = { ...u.moves };
+        while (moves.length < 4) {
+          const m = wpick(pool, r, (k) => k === "nothing" || moves.includes(k) || locked && isStatus(k));
+          if (!m) break;
+          moves.push(id2(m));
+          delete pool[m];
+        }
+        const sp = spreadOf(wpick(u.spreads, r));
+        return { moves, item: it, ability: ability || id2(wpick(u.abilities, r) || ""), nature: sp?.nature, evs: sp?.evs, tera: wpick(u.teraTypes, r) };
+      }
+      function theirs(far, book, r, usage2) {
+        const list = (far?.pokemon || []).slice(0, 6);
+        const activeIdx = Math.max(0, list.indexOf(far?.active?.[0]));
+        const mons = list.map((p) => {
+          const name = nameOf(p), sp = species(name);
+          const seen = [...new Set((p.moveTrack || []).map((x) => x[0]).filter((m) => m && !String(m).startsWith("*")).map(id2))];
+          const item = p.item ? id2(p.item) : p.prevItem ? "" : null, ability = id2(p.ability || p.baseAbility || "");
+          const tera = typeof p.terastallized === "string" && p.terastallized;
+          const u = ukey(usage2, name);
+          if (u) {
+            const g = fromUsage(u, seen, item, ability, r), level2 = p.level || 100, { maxhp: maxhp2, stats: stats2 } = statsOf(sp?.name || name, level2, g.nature, g.evs);
+            const pct2 = p.fainted || p.status === "fnt" ? 0 : p.maxhp ? p.hp / p.maxhp : 1;
+            return {
+              species: name,
+              level: level2,
+              types: sp?.types || ["Normal"],
+              hp: Math.round(maxhp2 * pct2),
+              maxhp: maxhp2,
+              ability: g.ability || id2(sp?.abilities?.[0] || ""),
+              item: g.item,
+              nature: g.nature,
+              evs: evList(g.evs),
+              stats: stats2,
+              status: p.status === "fnt" ? "" : p.status || "",
+              sleepTurns: Number(p.statusData?.sleepTurns) || 0,
+              weight: sp?.weightkg || 1,
+              moves: g.moves.map((m) => ({ id: m, pp: gen.moves.get(m)?.pp || 16 })),
+              terastallized: !!tera,
+              teraType: tera || g.tera || sp?.types?.[0] || "Normal"
+            };
+          }
+          const all = book?.[find2(book, name)]?.sets || [];
+          const fits = all.filter((s) => seen.every((m) => s.moves.some((x) => id2(x) === m)) && (!item || s.items.some((i) => id2(i) === item)) && (!ability || s.abilities.some((a) => id2(a) === ability)));
+          const set = fits.length ? pick(fits, r) : all.length ? pick(all, r) : null;
+          const pool = (set?.moves || []).map(id2).filter((m) => !seen.includes(m));
+          const moves = [...seen];
+          while (moves.length < 4 && pool.length) moves.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+          const level = p.level || 100, { maxhp, stats } = statsOf(sp?.name || name, level, set?.nature, set?.evs);
+          const pct = p.fainted || p.status === "fnt" ? 0 : p.maxhp ? p.hp / p.maxhp : 1;
+          return {
+            species: name,
+            level,
+            types: sp?.types || ["Normal"],
+            hp: Math.round(maxhp * pct),
+            maxhp,
+            ability: ability || id2(pick(set?.abilities?.filter(Boolean) || [], r) || sp?.abilities?.[0] || ""),
+            item: item ?? id2(pick(set?.items || [""], r) || ""),
+            nature: set?.nature,
+            evs: evList(set?.evs),
+            stats,
+            status: p.status === "fnt" ? "" : p.status || "",
+            sleepTurns: Number(p.statusData?.sleepTurns) || 0,
+            weight: sp?.weightkg || 1,
+            moves: moves.map((m) => ({ id: m, pp: gen.moves.get(m)?.pp || 16 })),
+            terastallized: !!tera,
+            teraType: tera || pick(set?.tera?.length ? set.tera : sp?.types || ["Normal"], r)
+          };
+        });
+        return { mons, active: activeIdx };
+      }
+      function rng(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a = a + 1831565813 | 0;
+          let t = Math.imul(a ^ a >>> 15, 1 | a);
+          t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+          return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+      }
+      function states(room, { book, usage: usage2, n = 3, seed = Date.now(), preview: preview2 = false } = {}) {
+        const b = room?.battle, req = room?.request || b?.request;
+        if (!b || !req?.side?.pokemon?.length) return null;
+        const near = b.nearSide || b.mySide, far = b.farSide || b.yourSide;
+        if (!(far?.pokemon || []).length) return null;
+        const r = rng(seed), me = mine(req, near), usActive = near?.active?.[0], themActive = far?.active?.[0];
+        const out = [];
+        for (let i = 0; i < n; i++) {
+          const foe = theirs(far, book, r, usage2);
+          const a1 = preview2 ? {} : activeState(usActive, me.mons[me.active]?.maxhp || 1), a2 = preview2 ? {} : activeState(themActive, foe.mons[foe.active]?.maxhp || 1);
+          if (a1.types) me.mons[me.active].types = a1.types;
+          if (a2.types) foe.mons[foe.active].types = a2.types;
+          const s1 = side({ ...me, ...a1, active: preview2 ? 0 : me.active, conditions: sideConditions(near, usActive), forceSwitch: !!req.forceSwitch?.[0], forceTrapped: !!req.active?.[0]?.trapped });
+          const s2 = side({ ...foe, ...a2, active: preview2 ? 0 : foe.active, conditions: sideConditions(far, themActive) });
+          out.push([s1, s2, ...field(preview2 ? null : b), !!preview2].join("/"));
+        }
+        return out;
+      }
+      function choices2(results, req, { preview: preview2 = false } = {}) {
+        const team = req?.side?.pokemon || [], moves = req?.active?.[0]?.moves || [], canTera = !!req?.active?.[0]?.canTerastallize;
+        const score = /* @__PURE__ */ new Map(), ok = results.filter((x) => x?.s1?.length);
+        let iterations = 0;
+        for (const res of ok) {
+          iterations += res.iterations | 0;
+          const total = res.s1.reduce((a, o) => a + (o.v | 0), 0) || 1;
+          for (const o of res.s1) {
+            const c = String(o.c).toLowerCase(), sw = c.startsWith("switch ");
+            let key = null;
+            if (sw || preview2) {
+              const who = sw ? c.slice(7) : c;
+              const pos = team.findIndex((p) => id2(nameOf(p)) === id2(who) && !/fnt/.test(p.condition || ""));
+              if (pos >= 0 && (preview2 || !team[pos].active)) key = "switch:" + pos;
+            } else {
+              const tera = c.endsWith("-tera"), mid = tera ? c.slice(0, -5) : c;
+              const pos = moves.findIndex((m) => id2(m.id || m.move) === id2(mid) && !m.disabled);
+              if (pos >= 0 && (!tera || canTera)) key = "move:" + pos + ":" + tera;
+            }
+            if (key) score.set(key, (score.get(key) || 0) + (o.v | 0) / total / ok.length);
+          }
+        }
+        const sum = [...score.values()].reduce((a, v) => a + v, 0) || 1;
+        const list = [...score.entries()].map(([k, v]) => {
+          const [type, pos, tera] = k.split(":");
+          return { type, pos: +pos, tera: tera === "true", score: v / sum };
+        }).sort((a, b) => b.score - a.score);
+        return { choices: list, policy: "visits", engine: "Search", preview: preview2, iterations, samples: ok.length };
+      }
+      module.exports = { states, choices: choices2, mon, side, field, fromUsage, rng };
+    }
+  });
+
   // settings.js
   var require_settings = __commonJS({
     "settings.js"(exports, module) {
@@ -26811,10 +27128,10 @@
         showCalc: true,
         ranks: 3,
         showEval: true,
-        // Foul Play for OU, UU and RU
-        foulplay: true,
-        fpFormats: { gen9ou: true, gen9uu: true, gen9ru: true },
-        fpThink: 2e3,
+        // The built-in search for OU, UU and RU
+        search: true,
+        searchFormats: { gen9ou: true, gen9uu: true, gen9ru: true },
+        searchMs: 2e3,
         // Play
         format: "gen9randombattle",
         mode: "ladder",
@@ -26878,9 +27195,9 @@
         particleSpeed: [5, 100],
         overlayOpacity: [30, 100],
         overlayScale: [70, 130],
-        fpThink: [300, 8e3]
+        searchMs: [300, 8e3]
       };
-      var NESTED = ["sections", "hud", "fpFormats"];
+      var NESTED = ["sections", "hud", "searchFormats"];
       var clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, Math.round(v)));
       var clean = (v, n = 64) => String(v).replace(/[\u0000-\u001f<>]/g, "").slice(0, n);
       function sanitize(raw) {
@@ -27669,6 +27986,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   var { Session, roomFor, finished } = require_session();
   var { rankLeads } = require_leads();
   var { convert } = require_smogon();
+  var native = require_native();
   var settings = require_settings();
   var particles = require_particles();
   var overlay = require_overlay();
@@ -27681,9 +27999,14 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   var FORMATS = settings.FORMATS;
   var isRandom = (f = S().format) => !!FORMATS[f]?.random;
   var fmtLabel = (f = S().format) => "Gen 9 " + (FORMATS[f]?.label || f);
-  var engineFor = (s = S()) => isRandom(s.format) ? s.neural ? "gladion" : null : s.foulplay && s.fpFormats[s.format] ? "foulplay" : null;
-  var ENGINE = { gladion: { name: "Gladion 1.1", short: "Gladion", start: "Start Gladion.cmd", port: 18741 }, foulplay: { name: "Foul Play", short: "Foul Play", start: "Start Foul Play.cmd", port: 18742 } };
-  var waitFor = (e, s = S()) => e === "foulplay" ? s.fpThink + 3500 : s.timeout;
+  var engineFor = (s = S()) => isRandom(s.format) ? s.neural ? "gladion" : null : s.search && s.searchFormats[s.format] ? "search" : null;
+  var ENGINE = { gladion: { name: "Gladion 1.1", short: "Gladion", start: "Start Gladion.cmd" }, search: { name: "MoveMaster search", short: "Search", start: "Reload the extension" } };
+  var waitFor = (e, s = S()) => e === "search" ? s.searchMs + 2500 : s.timeout;
+  var SAMPLES = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+  function searchPacket(room, s, preview2 = false) {
+    const st = native.states(room, { book: bookFor(s.format), usage: usageFor(s.format), n: SAMPLES, preview: preview2 });
+    return st?.length ? { states: st, ms: s.searchMs } : null;
+  }
   var serial = 0;
   var host = document.createElement("div");
   host.id = "movemaster";
@@ -27708,10 +28031,10 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   var accents = Object.entries(settings.ACCENTS).map(([k, [a, b]]) => '<button type="button" class="swatch" data-accent="' + k + '" title="' + k[0].toUpperCase() + k.slice(1) + '" style="--s1:' + a + ";--s2:" + b + '"></button>').join("") + '<label class="swatch custom" data-accent="custom" title="Custom colour"><input type="color" id="customAccent"></label>';
   var themeTiles = Object.entries(settings.THEMES).map(([k, t]) => '<button type="button" class="theme-tile" data-theme="' + k + '"><i class="th-' + k + '"></i><span>' + t.label + "</span></button>").join("");
   var PSTYLES = [["auto", "Theme default"], ["embers", "Embers"], ["motes", "Stardust"], ["wisps", "Wisps"], ["petals", "Petals"], ["bubbles", "Bubbles"], ["sparks", "Sparks"], ["fireflies", "Fireflies"]];
-  root.innerHTML = "<style>" + css + '</style><div class="panel"><canvas class="fx" id="fx" aria-hidden="true"></canvas><div class="grip" id="grip" title="Drag to resize"></div><header id="drag"><div class="logo">' + svg.logo + '</div><div class="brand"><b>Move<span>Master</span></b><small id="turn">' + fmtLabel() + '</small></div><div class="gl" id="gl" data-s="checking" title="Gladion engine status. Click to check again."><i></i><span id="glText">Gladion</span></div><button class="icon-btn" id="ovBtn" aria-label="Battle overlay" title="Battle overlay (Alt+O)">' + svg.eye + '</button><button class="icon-btn" id="gear" aria-label="Settings" title="Settings">' + svg.gear + '</button><button class="icon-btn" id="min" aria-label="Collapse" title="Collapse (Alt+T)">' + svg.min + '</button></header><nav role="tablist">' + [["battle", "Battle"], ["bot", "Play"], ["dex", "Dex"], ["log", "Log"], ["settings", "Settings"]].map(([k, t]) => '<button role="tab" data-tab="' + k + '">' + t + (k === "log" ? '<span class="count" id="logCount">0</span>' : "") + "</button>").join("") + '</nav><main><section class="tab" data-tab="battle"><div id="rec"></div><div id="live" class="stack"></div></section><section class="tab" data-tab="bot"><div class="card"><h3>Format</h3><div class="seg" data-seg="format">' + Object.entries(FORMATS).map(([k, f]) => '<button type="button" data-v="' + k + '">' + (f.random ? "Randoms" : f.label) + "</button>").join("") + '</div><small id="formatNote" class="note"></small><div id="teamRow"><div class="field col"><div><span>Foul Play plays in</span><small>Formats left off use the calculator.</small></div>' + checks("fpFormats", [["gen9ou", "OU"], ["gen9uu", "UU"], ["gen9ru", "RU"]]) + "</div>" + text("teamName", "Team", "The Teambuilder team to use. Blank uses the first team saved for this format.", "First matching team") + seg("lead", "Lead at Team Preview", "", [["auto", "Best matchup"], ["first", "First slot"]]) + '</div></div><div class="card"><h3><span><span class="live-dot" id="botDot" hidden></span>Automated play</span><button class="btn danger" id="stop">Stop</button></h3><div class="stat-grid"><div class="stat"><b id="stDone">0</b><small>Completed</small></div><div class="stat"><b id="stLive">0</b><small>Active</small></div><div class="stat"><b id="stLimit">\u221E</b><small>Limit</small></div></div><p id="progress"></p><div class="field col"><div><span>How games start</span></div><div class="seg" data-seg="mode"><button type="button" data-v="ladder">Ladder search</button><button type="button" data-v="accept">Accept challenges</button><button type="button" data-v="challenge">Challenge a player</button></div></div><div data-mode="challenge">' + text("challengeName", "Player to challenge", "Sends one challenge per game, in the format above. Stops if they decline.", "Showdown username") + '</div><div data-mode="accept">' + text("acceptFrom", "Only accept from", "Optional. Usernames separated by commas. Blank accepts anyone challenging in the format above.", "Anyone") + '</div><div class="field"><div><span>Automated mode</span><small>Plays the visible battle and starts more games. Esc stops it.</small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div><div class="field"><div><span>Game limit</span><small>Blank runs until you stop it. Counts active games.</small></div><input id="limit" class="short" type="text" inputmode="numeric" placeholder="Unlimited"></div><div class="field"><div><span>Concurrent games</span><small>The panel switches rooms to play each one.</small></div><input id="width" class="short" type="number" min="1" step="1" value="1"></div></div><div class="card"><details id="account"><summary>Registered bot account</summary><p>Use a Showdown-registered bot account only. Request one with /ht \u2192 Something else \u2192 I want to register my bot.</p><div class="field col"><div><span>Bot username</span><small>Must match the account you are logged in as.</small></div><input type="text" id="name" placeholder="Registered bot username" autocomplete="off" spellcheck="false"></div><div class="field"><div><span>I confirm this bot is registered</span><small>Checked against your local username, not the server registry.</small></div><label class="sw"><input type="checkbox" id="ok"><i></i></label></div></details></div><div class="callout info">Stop does not undo a submitted turn, an accepted challenge or a pending search. Cancel those in Showdown itself.</div></section><section class="tab" data-tab="dex"><div class="card"><h3><span id="dexTitle">Random Battle sets</span><span class="pctpill" id="dexCount"></span></h3><input id="find" type="text" placeholder="Search Pok\xE9mon\u2026" spellcheck="false" autocomplete="off"><div id="results" class="res"></div></div></section><section class="tab" data-tab="log"><div class="card"><h3>Decision log<span class="btns"><button class="btn" id="clearLog">Clear</button><button class="btn primary" id="export" title="Download the log as JSON">Save</button></span></h3><div id="history" class="log"></div></div><div class="callout info">Up to 300 turns are kept until the page reloads. Save them before you close Showdown.</div></section><section class="tab" data-tab="settings"><input type="text" id="setFind" class="search" placeholder="Search settings\u2026" spellcheck="false" autocomplete="off">' + card(
+  root.innerHTML = "<style>" + css + '</style><div class="panel"><canvas class="fx" id="fx" aria-hidden="true"></canvas><div class="grip" id="grip" title="Drag to resize"></div><header id="drag"><div class="logo">' + svg.logo + '</div><div class="brand"><b>Move<span>Master</span></b><small id="turn">' + fmtLabel() + '</small></div><div class="gl" id="gl" data-s="checking" title="Gladion engine status. Click to check again."><i></i><span id="glText">Gladion</span></div><button class="icon-btn" id="ovBtn" aria-label="Battle overlay" title="Battle overlay (Alt+O)">' + svg.eye + '</button><button class="icon-btn" id="gear" aria-label="Settings" title="Settings">' + svg.gear + '</button><button class="icon-btn" id="min" aria-label="Collapse" title="Collapse (Alt+T)">' + svg.min + '</button></header><nav role="tablist">' + [["battle", "Battle"], ["bot", "Play"], ["dex", "Dex"], ["log", "Log"], ["settings", "Settings"]].map(([k, t]) => '<button role="tab" data-tab="' + k + '">' + t + (k === "log" ? '<span class="count" id="logCount">0</span>' : "") + "</button>").join("") + '</nav><main><section class="tab" data-tab="battle"><div id="rec"></div><div id="live" class="stack"></div></section><section class="tab" data-tab="bot"><div class="card"><h3>Format</h3><div class="seg" data-seg="format">' + Object.entries(FORMATS).map(([k, f]) => '<button type="button" data-v="' + k + '">' + (f.random ? "Randoms" : f.label) + "</button>").join("") + '</div><small id="formatNote" class="note"></small><div id="teamRow"><div class="field col"><div><span>Search plays in</span><small>Formats left off use the calculator.</small></div>' + checks("searchFormats", [["gen9ou", "OU"], ["gen9uu", "UU"], ["gen9ru", "RU"]]) + "</div>" + text("teamName", "Team", "The Teambuilder team to use. Blank uses the first team saved for this format.", "First matching team") + seg("lead", "Lead at Team Preview", "", [["auto", "Best matchup"], ["first", "First slot"]]) + '</div></div><div class="card"><h3><span><span class="live-dot" id="botDot" hidden></span>Automated play</span><button class="btn danger" id="stop">Stop</button></h3><div class="stat-grid"><div class="stat"><b id="stDone">0</b><small>Completed</small></div><div class="stat"><b id="stLive">0</b><small>Active</small></div><div class="stat"><b id="stLimit">\u221E</b><small>Limit</small></div></div><p id="progress"></p><div class="field col"><div><span>How games start</span></div><div class="seg" data-seg="mode"><button type="button" data-v="ladder">Ladder search</button><button type="button" data-v="accept">Accept challenges</button><button type="button" data-v="challenge">Challenge a player</button></div></div><div data-mode="challenge">' + text("challengeName", "Player to challenge", "Sends one challenge per game, in the format above. Stops if they decline.", "Showdown username") + '</div><div data-mode="accept">' + text("acceptFrom", "Only accept from", "Optional. Usernames separated by commas. Blank accepts anyone challenging in the format above.", "Anyone") + '</div><div class="field"><div><span>Automated mode</span><small>Plays the visible battle and starts more games. Esc stops it.</small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div><div class="field"><div><span>Game limit</span><small>Blank runs until you stop it. Counts active games.</small></div><input id="limit" class="short" type="text" inputmode="numeric" placeholder="Unlimited"></div><div class="field"><div><span>Concurrent games</span><small>The panel switches rooms to play each one.</small></div><input id="width" class="short" type="number" min="1" step="1" value="1"></div></div><div class="card"><details id="account"><summary>Registered bot account</summary><p>Use a Showdown-registered bot account only. Request one with /ht \u2192 Something else \u2192 I want to register my bot.</p><div class="field col"><div><span>Bot username</span><small>Must match the account you are logged in as.</small></div><input type="text" id="name" placeholder="Registered bot username" autocomplete="off" spellcheck="false"></div><div class="field"><div><span>I confirm this bot is registered</span><small>Checked against your local username, not the server registry.</small></div><label class="sw"><input type="checkbox" id="ok"><i></i></label></div></details></div><div class="callout info">Stop does not undo a submitted turn, an accepted challenge or a pending search. Cancel those in Showdown itself.</div></section><section class="tab" data-tab="dex"><div class="card"><h3><span id="dexTitle">Random Battle sets</span><span class="pctpill" id="dexCount"></span></h3><input id="find" type="text" placeholder="Search Pok\xE9mon\u2026" spellcheck="false" autocomplete="off"><div id="results" class="res"></div></div></section><section class="tab" data-tab="log"><div class="card"><h3>Decision log<span class="btns"><button class="btn" id="clearLog">Clear</button><button class="btn primary" id="export" title="Download the log as JSON">Save</button></span></h3><div id="history" class="log"></div></div><div class="callout info">Up to 300 turns are kept until the page reloads. Save them before you close Showdown.</div></section><section class="tab" data-tab="settings"><input type="text" id="setFind" class="search" placeholder="Search settings\u2026" spellcheck="false" autocomplete="off">' + card(
     'Engines<button class="btn ghost" id="ping">Test</button>',
-    '<small id="pingInfo" class="note">Both engines run only on this computer. Start Engines.cmd opens them.</small><div class="sub">Foul Play \xB7 OU, UU, RU</div>' + toggle("foulplay", "Use Foul Play", "pmariglia's search bot ranks every legal play by simulating thousands of turns. Off uses the calculator.") + `<div class="field col"><div><span>Formats</span><small>Its author reports results in OU. UU and RU use the same search with those tiers' usage data.</small></div>` + checks("fpFormats", [["gen9ou", "OU"], ["gen9uu", "UU"], ["gen9ru", "RU"]]) + "</div>" + slider("fpThink", "Search time", "Longer searches play better. Showdown gives about 10 seconds a turn on top of your bank.", [300, 8e3, 100], "ms") + '<div class="sub">Gladion \xB7 Random Battle</div>' + toggle("neural", "Use Gladion 1.1", "Neural policy ranks every legal action in Random Battle. Off uses the calculator only.", "neural") + toggle("tera", "Allow model Tera", "Lets Gladion pick Terastallize plays.", "tera") + toggle("backup", "Calculator if offline", "In automated mode, plays the calculator pick when the engine is unavailable.", "backup") + slider("timeout", "Response timeout", "How long to wait for Gladion before falling back.", [800, 6e3, 100], "ms") + slider("minConfidence", "Minimum confidence", "For both engines. Below this, the calculator pick is used instead. Off always trusts the engine.", [0, 90, 5], "%") + slider("ranks", "Ranked actions shown", "", [1, 6, 1], "") + toggle("showCalc", "Compare with calculator", "Shows whether the calculator agrees with the engine.") + toggle("showEval", "Show position eval", "Gladion's value head: expected outcome, not a win chance."),
-    "foulplay,fpFormats,fpThink,neural,tera,backup,timeout,minConfidence,ranks,showCalc,showEval"
+    '<small id="pingInfo" class="note">Both engines run only on this computer. The search is built in. Gladion needs Start Gladion.cmd.</small><div class="sub">Search \xB7 OU, UU, RU</div>' + toggle("search", "Use the search", "Built in, nothing to install. Simulates thousands of turns with pmariglia's poke-engine, guessing foe sets from Smogon usage stats. Off uses the calculator.") + '<div class="field col"><div><span>Formats</span><small>Each tier uses its own usage stats.</small></div>' + checks("searchFormats", [["gen9ou", "OU"], ["gen9uu", "UU"], ["gen9ru", "RU"]]) + "</div>" + slider("searchMs", "Search time", "Longer searches play better. It runs on up to " + SAMPLES + " CPU cores at once. Showdown gives about 10 seconds a turn on top of your bank.", [300, 8e3, 100], "ms") + '<div class="sub">Gladion \xB7 Random Battle</div>' + toggle("neural", "Use Gladion 1.1", "Neural policy ranks every legal action in Random Battle. Off uses the calculator only.", "neural") + toggle("tera", "Allow model Tera", "Lets Gladion pick Terastallize plays.", "tera") + toggle("backup", "Calculator if offline", "In automated mode, plays the calculator pick when the engine is unavailable.", "backup") + slider("timeout", "Response timeout", "How long to wait for Gladion before falling back.", [800, 6e3, 100], "ms") + slider("minConfidence", "Minimum confidence", "For both engines. Below this, the calculator pick is used instead. Off always trusts the engine.", [0, 90, 5], "%") + slider("ranks", "Ranked actions shown", "", [1, 6, 1], "") + toggle("showCalc", "Compare with calculator", "Shows whether the calculator agrees with the engine.") + toggle("showEval", "Show position eval", "Gladion's value head: expected outcome, not a win chance."),
+    "search,searchFormats,searchMs,neural,tera,backup,timeout,minConfidence,ranks,showCalc,showEval"
   ) + card(
     "Battle overlay",
     toggle("overlay", "Show on the battle", "Small marks on Showdown's own buttons. Alt+O toggles them.") + toggle("overlayTurnOnly", "Only while you choose", "Hides the marks while the turn plays out.") + checks("hud", [["damage", "Damage on moves"], ["pick", "Line under the pick"], ["ranks", "Engine ranks"], ["switches", "Switch-in damage"], ["foe", "Foe set"], ["speed", "Speed check"], ["threat", "Top threat"]]) + slider("overlayOpacity", "Overlay opacity", "", [30, 100, 1], "%") + slider("overlayScale", "Overlay size", "", [70, 130, 5], "%"),
@@ -27728,7 +28051,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     "Panel",
     seg("density", "Density", "", [["cozy", "Cozy"], ["compact", "Compact"]]) + seg("dock", "Snap to side", "", [["right", "Right"], ["left", "Left"]]) + slider("width", "Panel width", "You can also drag the panel's inner edge.", [300, 560, 4], "px") + slider("scale", "Scale", "", [80, 130, 5], "%") + slider("opacity", "Opacity", "", [60, 100, 1], "%") + toggle("blur", "Frosted glass", "Blurs the battle behind the panel.") + toggle("motion", "Animations", "Bars, cards and particles move.") + toggle("sprites", "Pok\xE9mon icons", "Uses Showdown's own icon sheet.") + toggle("autoHide", "Collapse outside battles", "Opens again when a battle starts."),
     "density,dock,width,scale,opacity,blur,motion,sprites,autoHide"
-  ) + card("Battle view sections", checks("sections", [["moves", "Your moves"], ["threats", "Opponent threats"], ["sets", "Likely sets"], ["field", "Field and hazards"], ["teams", "Team overview"]]), "sections") + card("Automation", slider("thinkMs", "Think time", "Minimum wait before submitting a choice.", [300, 6e3, 50], "ms") + slider("jitter", "Random extra delay", "Adds up to this much on top, so turns feel less mechanical.", [0, 4e3, 50], "ms"), "thinkMs,jitter") + card("Controls", toggle("hotkeys", "Alt + 1\u20134 picks a move", "Works outside chat and text boxes.") + toggle("toggleKey", "Alt + T collapses the panel", "") + toggle("overlayKey", "Alt + O toggles the overlay", "") + "<small>Escape always stops automated play.</small>", "hotkeys,toggleKey,overlayKey") + '<div class="card"><h3>Your settings</h3><div class="btns grid2"><button class="btn" id="exportSettings">Export</button><button class="btn" id="importSettings">Import</button><button class="btn" id="resetPos">Reset position</button><button class="btn danger" id="resetAll">Reset all</button></div><input type="file" id="importFile" accept="application/json,.json" hidden></div><small class="credits">' + NAME + " " + VERSION + " \xB7 Gladion v1.1 by Panure and SlimSeb \xB7 Foul Play by pmariglia \xB7 Calculations by @smogon/calc \xB7 OU, UU and RU sets from Smogon via data.pkmn.cc</small></section></main><footer>" + svg.bolt + '<span id="info" role="status"></span><span id="engine">Waiting for a turn</span></footer></div>';
+  ) + card("Battle view sections", checks("sections", [["moves", "Your moves"], ["threats", "Opponent threats"], ["sets", "Likely sets"], ["field", "Field and hazards"], ["teams", "Team overview"]]), "sections") + card("Automation", slider("thinkMs", "Think time", "Minimum wait before submitting a choice.", [300, 6e3, 50], "ms") + slider("jitter", "Random extra delay", "Adds up to this much on top, so turns feel less mechanical.", [0, 4e3, 50], "ms"), "thinkMs,jitter") + card("Controls", toggle("hotkeys", "Alt + 1\u20134 picks a move", "Works outside chat and text boxes.") + toggle("toggleKey", "Alt + T collapses the panel", "") + toggle("overlayKey", "Alt + O toggles the overlay", "") + "<small>Escape always stops automated play.</small>", "hotkeys,toggleKey,overlayKey") + '<div class="card"><h3>Your settings</h3><div class="btns grid2"><button class="btn" id="exportSettings">Export</button><button class="btn" id="importSettings">Import</button><button class="btn" id="resetPos">Reset position</button><button class="btn danger" id="resetAll">Reset all</button></div><input type="file" id="importFile" accept="application/json,.json" hidden></div><small class="credits">' + NAME + " " + VERSION + " \xB7 Gladion v1.1 by Panure and SlimSeb \xB7 poke-engine by pmariglia \xB7 Calculations by @smogon/calc \xB7 OU, UU and RU sets from Smogon via data.pkmn.cc</small></section></main><footer>" + svg.bolt + '<span id="info" role="status"></span><span id="engine">Waiting for a turn</span></footer></div>';
   var $ = (s) => root.querySelector(s);
   var $$ = (s) => [...root.querySelectorAll(s)];
   var info = (t) => {
@@ -27762,7 +28085,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     for (const b of $$("[data-theme]")) b.setAttribute("aria-pressed", String(s.theme === b.dataset.theme));
     for (const el of $$("[data-mode]")) el.hidden = el.dataset.mode !== s.mode;
     $("#teamRow").hidden = isRandom(s.format);
-    $("#formatNote").textContent = isRandom(s.format) ? (s.neural ? "Gladion" : "The calculator") + " with the Random Battle set list. Laddering uses the format picked on Home." : (engineFor(s) === "foulplay" ? "Foul Play searches each turn, with Smogon's " + FORMATS[s.format].label + " sets for the panel. Run Start Foul Play.cmd." : "Calculator with Smogon's " + FORMATS[s.format].label + " sets.") + " You need " + ({ OU: "an", UU: "a", RU: "an" }[FORMATS[s.format].label] || "a") + " " + FORMATS[s.format].label + " team in the Teambuilder.";
+    $("#formatNote").textContent = isRandom(s.format) ? (s.neural ? "Gladion" : "The calculator") + " with the Random Battle set list. Laddering uses the format picked on Home." : (engineFor(s) === "search" ? "The built-in search plays each turn, guessing foe sets from " + FORMATS[s.format].label + " usage stats." : "Calculator with Smogon's " + FORMATS[s.format].label + " sets.") + " You need " + ({ OU: "an", UU: "a", RU: "an" }[FORMATS[s.format].label] || "a") + " " + FORMATS[s.format].label + " team in the Teambuilder.";
     $("#customAccent").value = s.customAccent || settings.accent(s)[0];
     $("#ovBtn").classList.toggle("on", s.overlay);
     const lock2 = !!session;
@@ -27978,7 +28301,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     tab("settings");
     info("Settings reset to defaults.");
   };
-  var gls = { gladion: { state: "checking", ms: null, detail: "", checked: -Infinity }, foulplay: { state: "checking", ms: null, detail: "", checked: -Infinity } };
+  var gls = { gladion: { state: "checking", ms: null, detail: "", checked: -Infinity }, search: { state: "checking", ms: null, detail: "", checked: -Infinity } };
   var G = (e = engineFor() || "gladion") => gls[e];
   var fmtMs = (ms) => ms >= 1e3 ? (ms / 1e3).toFixed(1) + " s" : Math.round(ms) + " ms";
   function glPaint() {
@@ -27986,8 +28309,8 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     const state = !e ? "off" : cache?.pending ? "thinking" : g.state;
     el.dataset.s = state;
     const short = e ? ENGINE[e].short : isRandom(s.format) ? "Calc" : FORMATS[s.format].label + " calc";
-    $("#glText").textContent = state === "off" ? short : state === "thinking" ? e === "foulplay" ? "Searching" : "Thinking" : state === "online" ? g.ms != null ? fmtMs(g.ms) : short : state === "offline" ? short + " offline" : "Checking";
-    el.title = state === "off" ? isRandom(s.format) ? "Gladion is off. Turn it on in Settings." : "Foul Play is off for " + FORMATS[s.format].label + ". Turn it on in the Play tab or Settings." : g.detail || ENGINE[e].name + " status. Click to check again.";
+    $("#glText").textContent = state === "off" ? short : state === "thinking" ? e === "search" ? "Searching" : "Thinking" : state === "online" ? g.ms != null ? fmtMs(g.ms) : short : state === "offline" ? short + " offline" : "Checking";
+    el.title = state === "off" ? isRandom(s.format) ? "Gladion is off. Turn it on in Settings." : "The search is off for " + FORMATS[s.format].label + ". Turn it on in the Play tab or Settings." : g.detail || ENGINE[e].name + " status. Click to check again.";
   }
   function glSet(state, detail, ms, e) {
     const g = G(e);
@@ -28029,6 +28352,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   }
   var books = {};
   var bookState = {};
+  var usage = {};
   var setsToken = 0;
   function loadBook(format) {
     if (isRandom(format) || books[format] || bookState[format] === "loading") return;
@@ -28045,6 +28369,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   function setsResult(token, r) {
     const format = S().format;
     if (token !== setsToken || isRandom(format)) return;
+    if (r?.usage && typeof r.usage === "object") usage[format] = r.usage;
     if (r?.sets) {
       books[format] = convert(r.sets);
       bookState[format] = Object.keys(books[format]).length ? "ready" : "failed";
@@ -28053,6 +28378,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     dexInfo();
   }
   var bookFor = (f) => isRandom(f) ? db : books[f] || null;
+  var usageFor = (f) => isRandom(f) ? null : usage[f] || null;
   function dexInfo() {
     const f = S().format, b = bookFor(f);
     $("#dexTitle").textContent = isRandom(f) ? "Random Battle sets" : "Smogon " + FORMATS[f].label + " sets";
@@ -28252,7 +28578,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     const el = $("#rec"), c = cache, s = S();
     if (c?.preview) {
       const e = c.engineLead, l = c.leads[0], first = s.lead === "first";
-      el.innerHTML = e || l || c.pending ? '<div class="rec' + (e ? "" : c.pending ? " wait" : " calc") + '"><div class="rec-top">' + (e && e.prob != null ? V.ring(100 * e.prob, "Confidence") : "") + '<div class="rec-main"><small>' + (e ? "Foul Play lead" : c.pending ? "Foul Play" : "Suggested lead") + "</small><strong>" + esc(e ? e.name : c.pending ? "Searching\u2026" : l.name) + '</strong></div></div><div class="rec-why">' + esc(first ? "Automated play leads with your first slot (Play tab)." : e ? "Chosen by Foul Play's Team Preview search." : c.pending ? "Calculator leans " + (l?.name || "your first slot") + "." : l.why) + "</div></div>" : "";
+      el.innerHTML = e || l || c.pending ? '<div class="rec' + (e ? "" : c.pending ? " wait" : " calc") + '"><div class="rec-top">' + (e && e.prob != null ? V.ring(100 * e.prob, "Confidence") : "") + '<div class="rec-main"><small>' + (e ? "Search lead" : c.pending ? "Search" : "Suggested lead") + "</small><strong>" + esc(e ? e.name : c.pending ? "Searching\u2026" : l.name) + '</strong></div></div><div class="rec-why">' + esc(first ? "Automated play leads with your first slot (Play tab)." : e ? "Chosen by the search at Team Preview." : c.pending ? "Calculator leans " + (l?.name || "your first slot") + "." : l.why) + "</div></div>" : "";
       return;
     }
     if (!c?.x || !c.opts?.length || !c.x.participant) {
@@ -28278,7 +28604,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       }
       h += "</div>";
     } else if (c.pending) {
-      h += '<div class="rec wait"><div class="rec-main"><small>' + esc(ENGINE[c.engine]?.short || "Engine") + "</small><strong>" + (c.engine === "foulplay" ? "Searching\u2026" : "Thinking\u2026") + "</strong></div>" + (calc ? '<div class="rec-why">Calculator leans <b>' + esc(calc.label) + "</b></div>" : "") + "</div>";
+      h += '<div class="rec wait"><div class="rec-main"><small>' + esc(ENGINE[c.engine]?.short || "Engine") + "</small><strong>" + (c.engine === "search" ? "Searching\u2026" : "Thinking\u2026") + "</strong></div>" + (calc ? '<div class="rec-why">Calculator leans <b>' + esc(calc.label) + "</b></div>" : "") + "</div>";
     } else if (c.pick) {
       const label = c.lowConf ? "Calculator pick \xB7 " + (ENGINE[c.engine]?.short || "engine") + " under " + s.minConfidence + "% sure" : !isRandom(s.format) ? "Calculator pick \xB7 " + FORMATS[s.format].label : "Calculator pick";
       h += '<div class="rec calc"><div class="rec-main"><small>' + esc(label) + "</small><strong>" + esc(c.pick.label) + '</strong></div><div class="rec-why">' + esc(c.pick.why) + "</div></div>";
@@ -28326,8 +28652,8 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     const key = "preview|" + engine + "|" + rid + "|" + foes.join() + "|" + (x?.side || []).map((p) => p.name).join();
     if (cache?.key !== key) {
       const leads = x ? rankLeads({ ...x, book: bookFor(s.format) }, foes) : [];
-      cache = { key, preview: true, leads, foes, x, engine, since: Date.now(), delay: s.thinkMs + Math.random() * s.jitter, token: ++serial, timeout: waitFor(engine, s) };
-      const pkt = engine === "foulplay" && packet(room, { preview: true, format: s.format, room: rid, budget: s.fpThink });
+      cache = { key, preview: true, req: room.request || room.battle?.request, leads, foes, x, engine, since: Date.now(), delay: s.thinkMs + Math.random() * s.jitter, token: ++serial, timeout: waitFor(engine, s) };
+      const pkt = engine === "search" && searchPacket(room, s, true);
       if (pkt) {
         cache.pending = true;
         window.postMessage({ kind: "movemaster.ask", token: serial, packet: pkt, engine, timeout: Math.max(600, cache.timeout - 150) }, location.origin);
@@ -28445,10 +28771,11 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       cache = { key, pick, calc: pick, a, x, opts, error, since: Date.now(), delay: s.thinkMs + Math.random() * s.jitter, token: ++serial };
       if (s.overlay && s.hud.switches) cache.switchInfo = switchInfo(x, a, opts);
       render(buildLive(cache));
-      const pkt = neuralOn && x.participant && !x.wait && opts.length && packet(room, engine === "foulplay" ? { format: s.format, room: rid, budget: s.fpThink } : {});
+      const pkt = neuralOn && x.participant && !x.wait && opts.length && (engine === "search" ? searchPacket(room, s) : packet(room));
       cache.engine = engine;
+      cache.req = room.request || room.battle?.request;
       cache.timeout = waitFor(engine, s);
-      $("#engine").textContent = !engine ? "Calculator" + (random ? "" : " \xB7 " + FORMATS[s.format].label) : !opts.length ? "Waiting for turn" : !pkt ? "No protocol data \xB7 calculator" : engine === "foulplay" ? "Foul Play searching\u2026" : "Evaluating locally\u2026";
+      $("#engine").textContent = !engine ? "Calculator" + (random ? "" : " \xB7 " + FORMATS[s.format].label) : !opts.length ? "Waiting for turn" : !pkt ? "No protocol data \xB7 calculator" : engine === "search" ? "Searching\u2026" : "Evaluating locally\u2026";
       if (pkt) {
         cache.pending = true;
         window.postMessage({ kind: "movemaster.ask", token: serial, packet: pkt, engine, timeout: Math.max(600, cache.timeout - 150) }, location.origin);
@@ -28555,13 +28882,14 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     }
     if (kind !== "movemaster.result" || !cache?.pending || e.data.token !== cache.token || Date.now() - cache.since > (cache.timeout || S().timeout)) return;
     cache.pending = false;
+    if (cache.engine === "search" && Array.isArray(e.data.result?.results)) e.data.result = { ...native.choices(e.data.result.results, cache.req, { preview: !!cache.preview }), ms: e.data.result.ms };
     if (Array.isArray(e.data.result?.choices) && e.data.result.choices.length) {
       cache.result = e.data.result;
       glSet("online", void 0, Number(e.data.result.ms) || G(cache.engine).ms, cache.engine);
     } else {
       const err = String(e.data.result?.error || "Engine offline").slice(0, 60);
       $("#engine").textContent = err + " \xB7 calculator";
-      if (/offline/i.test(err) && cache.engine) glSet("offline", ENGINE[cache.engine].name + " is not running. Start it with " + ENGINE[cache.engine].start + ".", void 0, cache.engine);
+      if (/offline|unavailable/i.test(err) && cache.engine) glSet("offline", ENGINE[cache.engine].name + " is not running. Start it with " + ENGINE[cache.engine].start + ".", void 0, cache.engine);
       renderRec();
     }
     glPaint();

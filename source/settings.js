@@ -35,8 +35,8 @@ const ENUMS={theme:Object.keys(THEMES),density:['cozy','compact'],particleStyle:
 const defaults={
  // Engine
  neural:true,tera:true,backup:true,timeout:2200,minConfidence:0,showCalc:true,ranks:3,showEval:true,
- // Foul Play for OU, UU and RU
- foulplay:true,fpFormats:{gen9ou:true,gen9uu:true,gen9ru:true},fpThink:2000,
+ // The built-in search for OU, UU and RU
+ search:true,searchFormats:{gen9ou:true,gen9uu:true,gen9ru:true},searchMs:2000,
  // Play
  format:'gen9randombattle',mode:'ladder',challengeName:'',acceptFrom:'',teamName:'',lead:'auto',
  // Automation
@@ -57,8 +57,8 @@ const defaults={
 }
 
 const ranges={timeout:[800,6000],minConfidence:[0,90],ranks:[1,6],thinkMs:[300,6000],jitter:[0,4000],width:[300,560],scale:[80,130],opacity:[60,100],
- particleDensity:[5,100],particleSpeed:[5,100],overlayOpacity:[30,100],overlayScale:[70,130],fpThink:[300,8000]}
-const NESTED=['sections','hud','fpFormats']
+ particleDensity:[5,100],particleSpeed:[5,100],overlayOpacity:[30,100],overlayScale:[70,130],searchMs:[300,8000]}
+const NESTED=['sections','hud','searchFormats']
 const clamp=(v,[lo,hi])=>Math.min(hi,Math.max(lo,Math.round(v)))
 const clean=(v,n=64)=>String(v).replace(/[\u0000-\u001f<>]/g,'').slice(0,n)
 

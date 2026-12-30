@@ -25,10 +25,6 @@ if exist "..\..\work\v2\deps\poke_env\__init__.py" (
  python engine\server.py
  goto end
 )
-if exist "engine\foulplay\python\Lib\site-packages\onnxruntime\__init__.py" (
- "engine\foulplay\python\python.exe" engine\server.py
- goto end
-)
 if not exist ".venv\Scripts\python.exe" (
  python -m venv .venv
  if errorlevel 1 goto end

@@ -25,7 +25,7 @@ s.resetKeys(['hud','overlayScale']);assert.equal(s.get().hud.damage,true);assert
 assert.equal(s.sanitize({format:'gen9ubers',mode:'spam'}).format,'gen9randombattle');assert.equal(s.sanitize({mode:'spam'}).mode,'ladder')
 // The quieter overlay: only damage and the pick line are on by default, smaller and fainter
 s.reset();assert.deepEqual(Object.entries(s.get().hud).filter(([,v])=>v).map(([k])=>k),['damage','pick']);assert.equal(s.get().overlayOpacity,80);assert.equal(s.get().overlayTurnOnly,true)
-// Foul Play is on for all three tiers by default, and each tier can be turned off
-assert.deepEqual(s.get().fpFormats,{gen9ou:true,gen9uu:true,gen9ru:true});s.set({fpFormats:{gen9uu:false}});assert.deepEqual(s.get().fpFormats,{gen9ou:true,gen9uu:false,gen9ru:true})
-assert.equal(s.sanitize({fpThink:99999}).fpThink,8000)
+// The search is on for all three tiers by default, and each tier can be turned off
+assert.deepEqual(s.get().searchFormats,{gen9ou:true,gen9uu:true,gen9ru:true});s.set({searchFormats:{gen9uu:false}});assert.deepEqual(s.get().searchFormats,{gen9ou:true,gen9uu:false,gen9ru:true})
+assert.equal(s.sanitize({searchMs:99999}).searchMs,8000)
 console.log('Settings tests passed')

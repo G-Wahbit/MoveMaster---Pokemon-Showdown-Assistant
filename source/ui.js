@@ -6,6 +6,7 @@ const {packet,select}=require('./link')
 const {Session,roomFor,finished}=require('./session')
 const {rankLeads}=require('./leads')
 const {convert}=require('./smogon')
+const native=require('./native')
 const settings=require('./settings')
 const particles=require('./particles')
 const overlay=require('./overlay')
@@ -18,10 +19,16 @@ const NAME='MoveMaster'
 const FORMATS=settings.FORMATS
 const isRandom=(f=S().format)=>!!FORMATS[f]?.random
 const fmtLabel=(f=S().format)=>'Gen 9 '+(FORMATS[f]?.label||f)
-// Which local engine plays this format: Gladion in Random Battle, Foul Play in OU, UU and RU.
-const engineFor=(s=S())=>isRandom(s.format)?(s.neural?'gladion':null):(s.foulplay&&s.fpFormats[s.format]?'foulplay':null)
-const ENGINE={gladion:{name:'Gladion 1.1',short:'Gladion',start:'Start Gladion.cmd',port:18741},foulplay:{name:'Foul Play',short:'Foul Play',start:'Start Foul Play.cmd',port:18742}}
-const waitFor=(e,s=S())=>e==='foulplay'?s.fpThink+3500:s.timeout
+// Which engine plays this format: Gladion in Random Battle, the built-in search in OU, UU and RU.
+const engineFor=(s=S())=>isRandom(s.format)?(s.neural?'gladion':null):(s.search&&s.searchFormats[s.format]?'search':null)
+const ENGINE={gladion:{name:'Gladion 1.1',short:'Gladion',start:'Start Gladion.cmd'},search:{name:'MoveMaster search',short:'Search',start:'Reload the extension'}}
+const waitFor=(e,s=S())=>e==='search'?s.searchMs+2500:s.timeout
+const SAMPLES=Math.max(2,Math.min(4,(navigator.hardwareConcurrency||2)-1))
+// Sampled battles for the search, with foe sets guessed from usage stats
+function searchPacket(room,s,preview=false){
+ const st=native.states(room,{book:bookFor(s.format),usage:usageFor(s.format),n:SAMPLES,preview})
+ return st?.length?{states:st,ms:s.searchMs}:null
+}
 
 // ─── Shell ────────────────────────────────────────────────────────────────
 let serial=0
@@ -68,7 +75,7 @@ root.innerHTML='<style>'+css+'</style>'
 +'<section class="tab" data-tab="bot">'
 +'<div class="card"><h3>Format</h3><div class="seg" data-seg="format">'+Object.entries(FORMATS).map(([k,f])=>'<button type="button" data-v="'+k+'">'+(f.random?'Randoms':f.label)+'</button>').join('')+'</div>'
 +'<small id="formatNote" class="note"></small>'
-+'<div id="teamRow"><div class="field col"><div><span>Foul Play plays in</span><small>Formats left off use the calculator.</small></div>'+checks('fpFormats',[['gen9ou','OU'],['gen9uu','UU'],['gen9ru','RU']])+'</div>'+text('teamName','Team','The Teambuilder team to use. Blank uses the first team saved for this format.','First matching team')
++'<div id="teamRow"><div class="field col"><div><span>Search plays in</span><small>Formats left off use the calculator.</small></div>'+checks('searchFormats',[['gen9ou','OU'],['gen9uu','UU'],['gen9ru','RU']])+'</div>'+text('teamName','Team','The Teambuilder team to use. Blank uses the first team saved for this format.','First matching team')
 +seg('lead','Lead at Team Preview','',[['auto','Best matchup'],['first','First slot']])+'</div></div>'
 +'<div class="card"><h3><span><span class="live-dot" id="botDot" hidden></span>Automated play</span><button class="btn danger" id="stop">Stop</button></h3>'
 +'<div class="stat-grid"><div class="stat"><b id="stDone">0</b><small>Completed</small></div><div class="stat"><b id="stLive">0</b><small>Active</small></div><div class="stat"><b id="stLimit">∞</b><small>Limit</small></div></div>'
@@ -95,11 +102,11 @@ root.innerHTML='<style>'+css+'</style>'
 // Settings
 +'<section class="tab" data-tab="settings">'
 +'<input type="text" id="setFind" class="search" placeholder="Search settings…" spellcheck="false" autocomplete="off">'
-+card('Engines<button class="btn ghost" id="ping">Test</button>','<small id="pingInfo" class="note">Both engines run only on this computer. Start Engines.cmd opens them.</small>'
- +'<div class="sub">Foul Play · OU, UU, RU</div>'
- +toggle('foulplay','Use Foul Play','pmariglia\'s search bot ranks every legal play by simulating thousands of turns. Off uses the calculator.')
- +'<div class="field col"><div><span>Formats</span><small>Its author reports results in OU. UU and RU use the same search with those tiers\' usage data.</small></div>'+checks('fpFormats',[['gen9ou','OU'],['gen9uu','UU'],['gen9ru','RU']])+'</div>'
- +slider('fpThink','Search time','Longer searches play better. Showdown gives about 10 seconds a turn on top of your bank.',[300,8000,100],'ms')
++card('Engines<button class="btn ghost" id="ping">Test</button>','<small id="pingInfo" class="note">Both engines run only on this computer. The search is built in. Gladion needs Start Gladion.cmd.</small>'
+ +'<div class="sub">Search · OU, UU, RU</div>'
+ +toggle('search','Use the search','Built in, nothing to install. Simulates thousands of turns with pmariglia\'s poke-engine, guessing foe sets from Smogon usage stats. Off uses the calculator.')
+ +'<div class="field col"><div><span>Formats</span><small>Each tier uses its own usage stats.</small></div>'+checks('searchFormats',[['gen9ou','OU'],['gen9uu','UU'],['gen9ru','RU']])+'</div>'
+ +slider('searchMs','Search time','Longer searches play better. It runs on up to '+SAMPLES+' CPU cores at once. Showdown gives about 10 seconds a turn on top of your bank.',[300,8000,100],'ms')
  +'<div class="sub">Gladion · Random Battle</div>'
  +toggle('neural','Use Gladion 1.1','Neural policy ranks every legal action in Random Battle. Off uses the calculator only.','neural')
  +toggle('tera','Allow model Tera','Lets Gladion pick Terastallize plays.','tera')
@@ -109,7 +116,7 @@ root.innerHTML='<style>'+css+'</style>'
  +slider('ranks','Ranked actions shown','',[1,6,1],'')
  +toggle('showCalc','Compare with calculator','Shows whether the calculator agrees with the engine.')
  +toggle('showEval','Show position eval','Gladion\'s value head: expected outcome, not a win chance.'),
- 'foulplay,fpFormats,fpThink,neural,tera,backup,timeout,minConfidence,ranks,showCalc,showEval')
+ 'search,searchFormats,searchMs,neural,tera,backup,timeout,minConfidence,ranks,showCalc,showEval')
 +card('Battle overlay',toggle('overlay','Show on the battle','Small marks on Showdown\'s own buttons. Alt+O toggles them.')
  +toggle('overlayTurnOnly','Only while you choose','Hides the marks while the turn plays out.')
  +checks('hud',[['damage','Damage on moves'],['pick','Line under the pick'],['ranks','Engine ranks'],['switches','Switch-in damage'],['foe','Foe set'],['speed','Speed check'],['threat','Top threat']])
@@ -138,7 +145,7 @@ root.innerHTML='<style>'+css+'</style>'
  +toggle('toggleKey','Alt + T collapses the panel','')+toggle('overlayKey','Alt + O toggles the overlay','')
  +'<small>Escape always stops automated play.</small>','hotkeys,toggleKey,overlayKey')
 +'<div class="card"><h3>Your settings</h3><div class="btns grid2"><button class="btn" id="exportSettings">Export</button><button class="btn" id="importSettings">Import</button><button class="btn" id="resetPos">Reset position</button><button class="btn danger" id="resetAll">Reset all</button></div><input type="file" id="importFile" accept="application/json,.json" hidden></div>'
-+'<small class="credits">'+NAME+' '+VERSION+' · Gladion v1.1 by Panure and SlimSeb · Foul Play by pmariglia · Calculations by @smogon/calc · OU, UU and RU sets from Smogon via data.pkmn.cc</small>'
++'<small class="credits">'+NAME+' '+VERSION+' · Gladion v1.1 by Panure and SlimSeb · poke-engine by pmariglia · Calculations by @smogon/calc · OU, UU and RU sets from Smogon via data.pkmn.cc</small>'
 +'</section>'
 +'</main>'
 +'<footer>'+svg.bolt+'<span id="info" role="status"></span><span id="engine">Waiting for a turn</span></footer></div>'
@@ -169,7 +176,7 @@ function syncControls(s=S()){
  for(const b of $$('[data-theme]'))b.setAttribute('aria-pressed',String(s.theme===b.dataset.theme))
  for(const el of $$('[data-mode]'))el.hidden=el.dataset.mode!==s.mode
  $('#teamRow').hidden=isRandom(s.format)
- $('#formatNote').textContent=isRandom(s.format)?(s.neural?'Gladion':'The calculator')+' with the Random Battle set list. Laddering uses the format picked on Home.':(engineFor(s)==='foulplay'?'Foul Play searches each turn, with Smogon\'s '+FORMATS[s.format].label+' sets for the panel. Run Start Foul Play.cmd.':'Calculator with Smogon\'s '+FORMATS[s.format].label+' sets.')+' You need '+({OU:'an',UU:'a',RU:'an'}[FORMATS[s.format].label]||'a')+' '+FORMATS[s.format].label+' team in the Teambuilder.'
+ $('#formatNote').textContent=isRandom(s.format)?(s.neural?'Gladion':'The calculator')+' with the Random Battle set list. Laddering uses the format picked on Home.':(engineFor(s)==='search'?'The built-in search plays each turn, guessing foe sets from '+FORMATS[s.format].label+' usage stats.':'Calculator with Smogon\'s '+FORMATS[s.format].label+' sets.')+' You need '+({OU:'an',UU:'a',RU:'an'}[FORMATS[s.format].label]||'a')+' '+FORMATS[s.format].label+' team in the Teambuilder.'
  $('#customAccent').value=s.customAccent||settings.accent(s)[0]
  $('#ovBtn').classList.toggle('on',s.overlay)
  const lock=!!session
@@ -309,7 +316,7 @@ $('#resetAll').onclick=()=>{
 }
 
 // ─── Engine status ───────────────────────────────────────────────────────
-const gls={gladion:{state:'checking',ms:null,detail:'',checked:-Infinity},foulplay:{state:'checking',ms:null,detail:'',checked:-Infinity}}
+const gls={gladion:{state:'checking',ms:null,detail:'',checked:-Infinity},search:{state:'checking',ms:null,detail:'',checked:-Infinity}}
 const G=(e=engineFor()||'gladion')=>gls[e]
 const fmtMs=ms=>ms>=1000?(ms/1000).toFixed(1)+' s':Math.round(ms)+' ms'
 function glPaint(){
@@ -317,8 +324,8 @@ function glPaint(){
  const state=!e?'off':cache?.pending?'thinking':g.state
  el.dataset.s=state
  const short=e?ENGINE[e].short:isRandom(s.format)?'Calc':FORMATS[s.format].label+' calc'
- $('#glText').textContent=state==='off'?short:state==='thinking'?(e==='foulplay'?'Searching':'Thinking'):state==='online'?(g.ms!=null?fmtMs(g.ms):short):state==='offline'?short+' offline':'Checking'
- el.title=state==='off'?(isRandom(s.format)?'Gladion is off. Turn it on in Settings.':'Foul Play is off for '+FORMATS[s.format].label+'. Turn it on in the Play tab or Settings.'):g.detail||ENGINE[e].name+' status. Click to check again.'
+ $('#glText').textContent=state==='off'?short:state==='thinking'?(e==='search'?'Searching':'Thinking'):state==='online'?(g.ms!=null?fmtMs(g.ms):short):state==='offline'?short+' offline':'Checking'
+ el.title=state==='off'?(isRandom(s.format)?'Gladion is off. Turn it on in Settings.':'The search is off for '+FORMATS[s.format].label+'. Turn it on in the Play tab or Settings.'):g.detail||ENGINE[e].name+' status. Click to check again.'
 }
 function glSet(state,detail,ms,e){const g=G(e);g.state=state;if(detail!==undefined)g.detail=detail;if(ms!==undefined)g.ms=ms;glPaint()}
 let healthToken=0,healthEngine='gladion'
@@ -346,7 +353,7 @@ function healthResult(r,e){
 }
 
 // ─── Smogon sets for OU, UU and RU ───────────────────────────────────────
-const books={},bookState={}
+const books={},bookState={},usage={}
 let setsToken=0
 function loadBook(format){
  if(isRandom(format)||books[format]||bookState[format]==='loading')return
@@ -357,11 +364,13 @@ function loadBook(format){
 function setsResult(token,r){
  const format=S().format
  if(token!==setsToken||isRandom(format))return
+ if(r?.usage&&typeof r.usage==='object')usage[format]=r.usage
  if(r?.sets){books[format]=convert(r.sets);bookState[format]=Object.keys(books[format]).length?'ready':'failed'}
  else bookState[format]='failed'
  cache=null;dexInfo()
 }
 const bookFor=f=>isRandom(f)?db:books[f]||null
+const usageFor=f=>isRandom(f)?null:usage[f]||null
 function dexInfo(){
  const f=S().format,b=bookFor(f)
  $('#dexTitle').textContent=isRandom(f)?'Random Battle sets':'Smogon '+FORMATS[f].label+' sets'
@@ -508,7 +517,7 @@ function renderRec(){
  const el=$('#rec'),c=cache,s=S()
  if(c?.preview){
   const e=c.engineLead,l=c.leads[0],first=s.lead==='first'
-  el.innerHTML=e||l||c.pending?'<div class="rec'+(e?'':c.pending?' wait':' calc')+'"><div class="rec-top">'+(e&&e.prob!=null?V.ring(100*e.prob,'Confidence'):'')+'<div class="rec-main"><small>'+(e?'Foul Play lead':c.pending?'Foul Play':'Suggested lead')+'</small><strong>'+esc(e?e.name:c.pending?'Searching…':l.name)+'</strong></div></div><div class="rec-why">'+esc(first?'Automated play leads with your first slot (Play tab).':e?'Chosen by Foul Play\'s Team Preview search.':c.pending?'Calculator leans '+(l?.name||'your first slot')+'.':l.why)+'</div></div>':''
+  el.innerHTML=e||l||c.pending?'<div class="rec'+(e?'':c.pending?' wait':' calc')+'"><div class="rec-top">'+(e&&e.prob!=null?V.ring(100*e.prob,'Confidence'):'')+'<div class="rec-main"><small>'+(e?'Search lead':c.pending?'Search':'Suggested lead')+'</small><strong>'+esc(e?e.name:c.pending?'Searching…':l.name)+'</strong></div></div><div class="rec-why">'+esc(first?'Automated play leads with your first slot (Play tab).':e?'Chosen by the search at Team Preview.':c.pending?'Calculator leans '+(l?.name||'your first slot')+'.':l.why)+'</div></div>':''
   return
  }
  if(!c?.x||!c.opts?.length||!c.x.participant){el.innerHTML='';return markHot()}
@@ -531,7 +540,7 @@ function renderRec(){
   }
   h+='</div>'
  }else if(c.pending){
-  h+='<div class="rec wait"><div class="rec-main"><small>'+esc(ENGINE[c.engine]?.short||'Engine')+'</small><strong>'+(c.engine==='foulplay'?'Searching…':'Thinking…')+'</strong></div>'+(calc?'<div class="rec-why">Calculator leans <b>'+esc(calc.label)+'</b></div>':'')+'</div>'
+  h+='<div class="rec wait"><div class="rec-main"><small>'+esc(ENGINE[c.engine]?.short||'Engine')+'</small><strong>'+(c.engine==='search'?'Searching…':'Thinking…')+'</strong></div>'+(calc?'<div class="rec-why">Calculator leans <b>'+esc(calc.label)+'</b></div>':'')+'</div>'
  }else if(c.pick){
   const label=c.lowConf?'Calculator pick · '+(ENGINE[c.engine]?.short||'engine')+' under '+s.minConfidence+'% sure':!isRandom(s.format)?'Calculator pick · '+FORMATS[s.format].label:'Calculator pick'
   h+='<div class="rec calc"><div class="rec-main"><small>'+esc(label)+'</small><strong>'+esc(c.pick.label)+'</strong></div><div class="rec-why">'+esc(c.pick.why)+'</div></div>'
@@ -572,9 +581,9 @@ function preview(el,room,rid,st){
  const key='preview|'+engine+'|'+rid+'|'+foes.join()+'|'+(x?.side||[]).map(p=>p.name).join()
  if(cache?.key!==key){
   const leads=x?rankLeads({...x,book:bookFor(s.format)},foes):[]
-  cache={key,preview:true,leads,foes,x,engine,since:Date.now(),delay:s.thinkMs+Math.random()*s.jitter,token:++serial,timeout:waitFor(engine,s)}
-  // Foul Play also searches Team Preview, the way it picks leads on the ladder.
-  const pkt=engine==='foulplay'&&packet(room,{preview:true,format:s.format,room:rid,budget:s.fpThink})
+  cache={key,preview:true,req:room.request||room.battle?.request,leads,foes,x,engine,since:Date.now(),delay:s.thinkMs+Math.random()*s.jitter,token:++serial,timeout:waitFor(engine,s)}
+  // The search also picks the lead at Team Preview.
+  const pkt=engine==='search'&&searchPacket(room,s,true)
   if(pkt){cache.pending=true;window.postMessage({kind:'movemaster.ask',token:serial,packet:pkt,engine,timeout:Math.max(600,cache.timeout-150)},location.origin)}
   render(buildLive(cache));renderRec();ov.clear();glPaint()
   $('#turn').textContent='Team Preview · '+FORMATS[s.format].label
@@ -647,9 +656,9 @@ function tick(){
   cache={key,pick,calc:pick,a,x,opts,error,since:Date.now(),delay:s.thinkMs+Math.random()*s.jitter,token:++serial}
   if(s.overlay&&s.hud.switches)cache.switchInfo=switchInfo(x,a,opts)
   render(buildLive(cache))
-  const pkt=neuralOn&&x.participant&&!x.wait&&opts.length&&packet(room,engine==='foulplay'?{format:s.format,room:rid,budget:s.fpThink}:{})
-  cache.engine=engine;cache.timeout=waitFor(engine,s)
-  $('#engine').textContent=!engine?'Calculator'+(random?'':' · '+FORMATS[s.format].label):!opts.length?'Waiting for turn':!pkt?'No protocol data · calculator':engine==='foulplay'?'Foul Play searching…':'Evaluating locally…'
+  const pkt=neuralOn&&x.participant&&!x.wait&&opts.length&&(engine==='search'?searchPacket(room,s):packet(room))
+  cache.engine=engine;cache.req=room.request||room.battle?.request;cache.timeout=waitFor(engine,s)
+  $('#engine').textContent=!engine?'Calculator'+(random?'':' · '+FORMATS[s.format].label):!opts.length?'Waiting for turn':!pkt?'No protocol data · calculator':engine==='search'?'Searching…':'Evaluating locally…'
   if(pkt){
    cache.pending=true
    window.postMessage({kind:'movemaster.ask',token:serial,packet:pkt,engine,timeout:Math.max(600,cache.timeout-150)},location.origin)
@@ -714,13 +723,15 @@ window.addEventListener('message',e=>{
  if(kind==='movemaster.setsResult'){setsResult(e.data.token,e.data.result);return}
  if(kind!=='movemaster.result'||!cache?.pending||e.data.token!==cache.token||Date.now()-cache.since>(cache.timeout||S().timeout))return
  cache.pending=false
+ // The search answers with each sample's raw visits; merge them into choices for this request
+ if(cache.engine==='search'&&Array.isArray(e.data.result?.results))e.data.result={...native.choices(e.data.result.results,cache.req,{preview:!!cache.preview}),ms:e.data.result.ms}
  if(Array.isArray(e.data.result?.choices)&&e.data.result.choices.length){
   cache.result=e.data.result
   glSet('online',undefined,Number(e.data.result.ms)||G(cache.engine).ms,cache.engine)
  }else{
   const err=String(e.data.result?.error||'Engine offline').slice(0,60)
   $('#engine').textContent=err+' · calculator'
-  if(/offline/i.test(err)&&cache.engine)glSet('offline',ENGINE[cache.engine].name+' is not running. Start it with '+ENGINE[cache.engine].start+'.',undefined,cache.engine)
+  if(/offline|unavailable/i.test(err)&&cache.engine)glSet('offline',ENGINE[cache.engine].name+' is not running. Start it with '+ENGINE[cache.engine].start+'.',undefined,cache.engine)
   renderRec()
  }
  glPaint()

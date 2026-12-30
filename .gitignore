@@ -1,6 +1,5 @@
 # Python install, created by Start Gladion.cmd on first run
 .venv/
-.venv-foulplay/
 __pycache__/
 node_modules/
 
@@ -9,6 +8,6 @@ node_modules/
 /engine/*
 !/engine/server.py
 !/engine/requirements.txt
-!/engine/foulplay_server.py
-!/engine/test_foulplay.py
-!/engine/foulplay_python._pth
+
+# Rust build output for the search engine
+/engine-wasm/target/

@@ -1,30 +1,43 @@
 # MoveMaster
-A Pokémon Showdown assistant with a quiet in-game overlay and an automatic play mode. Two local engines do the thinking: [Foul Play](https://github.com/pmariglia/foul-play) in OU, UU and RU, and [Gladion](https://huggingface.co/Panure/gladion-v1.1-22m) in Random Battle. A damage calculator with Smogon sets backs both up.
+A Pokémon Showdown assistant with a quiet in-game overlay and an automatic play mode. In OU, UU and RU a search engine built into the extension plays each turn, with nothing to install. In Random Battle it uses [Gladion](https://huggingface.co/Panure/gladion-v1.1-22m) if you add it. A damage calculator with Smogon sets backs both up.
 
 MoveMaster was called TurnScout. Your TurnScout settings carry over the first time it loads.
 
-## Install (Windows, extract and play)
+## Install
 
-1. Download **[MoveMaster-windows.zip](https://github.com/G-Wahbit/MoveMaster---Pokemon-Showdown-Assistant/releases/latest)** and extract it somewhere permanent.
-2. Open `edge://extensions` or `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `extension` folder.
-3. Double-click `Start Engines.cmd` and wait for `Ready`. Leave the window open while you play.
+1. Download this repo (**Code > Download ZIP**) and extract it somewhere permanent.
+2. Open `edge://extensions` or `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and pick the `extension` folder.
 4. Reload https://play.pokemonshowdown.com and start a battle.
 
-That zip carries Foul Play, its compiled poke-engine and a private copy of Python, so there's nothing to install. It's rebuilt and tested on Windows every time `main` changes. Gladion isn't in it (see below).
+That's all for OU, UU and RU. Random Battle works straight away with the calculator, and plays better with Gladion (below).
 
-Downloaded the source instead (**Code > Download ZIP**)? The extension works the same, and `Start Foul Play.cmd` points you to the zip.
+## The search (OU, UU, RU)
 
-## Foul Play (OU, UU, RU)
+The search is [poke-engine](https://github.com/pmariglia/poke-engine), pmariglia's Rust battle simulator and the engine behind [Foul Play](https://github.com/pmariglia/foul-play), compiled to WebAssembly and shipped inside the extension. It runs in your browser on up to four CPU cores and never leaves your computer.
 
-Foul Play is pmariglia's search bot. Each turn it samples the sets the foe is likely running from Smogon usage data, then runs Monte Carlo tree search over [poke-engine](https://github.com/pmariglia/poke-engine), a Rust battle simulator, and ranks every legal move and switch by how often the search chose it. Its author reports 80% GXE and a 1879 peak in Gen 9 OU.
+Each turn MoveMaster:
 
-MoveMaster runs it as a small local server (`engine/foulplay_server.py`, port 18742) instead of as its own bot. The server feeds Showdown's battle log into Foul Play's own parser, keeps one battle per room so each turn only reads the new lines, and answers in the same shape as Gladion. It plays Team Preview too.
+1. reads the battle from Showdown: both teams, HP, status, boosts, hazards, screens, weather, terrain and Trick Room
+2. builds several versions of the battle, each with its own guess at the foe's hidden moves, item, ability, EV spread and Tera type
+3. runs Monte Carlo tree search on every version at once, simulating hundreds of thousands of turns
+4. ranks your moves and switches by how often the search chose them across all the versions
 
-- **Toggles:** turn Foul Play on or off as a whole, and for each of OU, UU and RU, in the Play tab or Settings. A tier that's off uses the calculator.
-- **Search time:** 300 ms to 8 s per turn (2 s by default). Longer searches play better.
-- **Fallback:** if the server isn't running, the calculator plays, unless you turn that off.
+### How foe sets are guessed
 
-Foul Play is GPL-3.0 and comes inside the Windows zip with its licence. It's pinned to a tested commit, so an update upstream can't break your copy.
+Guesses follow Smogon's monthly usage stats for the tier, counted from every rated ladder game and downloaded weekly from data.pkmn.cc. A move, item, spread or Tera type that 70% of players run turns up in about 70% of the guesses. Then the guesses narrow to what the foe has shown:
+
+- revealed moves, items, abilities and Tera types are always kept
+- a foe that used a status move can't be holding a Choice item or Assault Vest
+- a revealed Choice item or Assault Vest fills the other slots with attacks only
+
+If a Pokémon has no usage stats, MoveMaster falls back to Smogon's published sets for it.
+
+### Settings
+
+- **Use the search:** on or off. Off uses the calculator.
+- **Tiers:** on or off for each of OU, UU and RU, in the Play tab or Settings.
+- **Search time:** 300 ms to 8 s per turn, 2 s by default. Longer searches play better.
 
 ## Add Gladion (Random Battle)
 
@@ -45,7 +58,7 @@ Gladion is a separate project, so you add your own copy. Without it, Random Batt
 | `setpriors.py` | [GitHub](https://github.com/SlimSeb/Elsa-Mina/blob/adb45d5f38228ea8ae39e670c84d8195d8ac29fe/tools/gladion/setpriors.py) |
 | `battles.py` | [GitHub](https://github.com/SlimSeb/Elsa-Mina/blob/adb45d5f38228ea8ae39e670c84d8195d8ac29fe/tools/gladion/tests/battles.py) |
 
-2. Run `Start Gladion.cmd` (or `Start Engines.cmd`, which starts both). The first run installs what it needs. If a file is missing, it tells you which one.
+2. Run `Start Gladion.cmd`. The first run installs what it needs. If a file is missing, it tells you which one.
 3. Wait for `Ready`, and leave the window open while you play.
 
 Use the exact versions linked above. MoveMaster only accepts the Gladion v1.1 model and stops with `Incorrect model hash` for any other.
@@ -56,8 +69,8 @@ Gladion is by [Panure](https://huggingface.co/Panure/gladion-v1.1-22m) and [Slim
 
 MoveMaster sits beside the Showdown window as one panel with five tabs. It opens in the **Cosmic** theme: deep black with orange nebula light and slow drifting embers.
 
-- **Battle** shows the recommended play: Foul Play's or Gladion's pick with its confidence, the top ranked actions, a position eval and whether the calculator agrees. Below it: both active Pokémon, a speed comparison, damage bars with KO and roll markers, the opponent's threats and likely sets, field conditions and both teams. At Team Preview it shows the lead Foul Play chose, or the calculator's best lead.
-- **Play** picks the format (Random Battle, OU, UU or RU), which tiers Foul Play plays, and how automated games start: ladder search, accepting challenges, or challenging a player by username.
+- **Battle** shows the recommended play: the search's or Gladion's pick with its confidence, the top ranked actions, a position eval and whether the calculator agrees. Below it: both active Pokémon, a speed comparison, damage bars with KO and roll markers, the opponent's threats and likely sets, field conditions and both teams. At Team Preview it shows the lead the search chose, or the calculator's best lead.
+- **Play** picks the format (Random Battle, OU, UU or RU), which tiers the search plays, and how automated games start: ladder search, accepting challenges, or challenging a player by username.
 - **Dex** searches the set list for the current format.
 - **Log** lists each turn's decision and saves the log as JSON.
 - **Settings** is described below.
@@ -85,9 +98,9 @@ Opacity and size are adjustable, and Alt+O hides it all.
 | Format | Engine | Sets |
 |---|---|---|
 | Random Battle | Gladion 1.1, with the calculator as backup | Random Battle sets (bundled) |
-| OU, UU, RU | Foul Play, with the calculator as backup | Foul Play's own usage data, plus Smogon sets from data.pkmn.cc for the panel |
+| OU, UU, RU | The built-in search, with the calculator as backup | Smogon usage stats and sets from data.pkmn.cc, downloaded once a week |
 
-OU, UU and RU need a team for that format in Showdown's Teambuilder. MoveMaster uses the first one, or the one you name in the Play tab. At Team Preview it leads with Foul Play's pick (or the calculator's best matchup), or your first slot if you prefer.
+OU, UU and RU need a team for that format in Showdown's Teambuilder. MoveMaster uses the first one, or the one you name in the Play tab. At Team Preview it leads with the search's pick (or the calculator's best matchup), or your first slot if you prefer.
 
 ## Starting games
 
@@ -103,7 +116,7 @@ Everything is saved in the browser. You can search the settings, reset one secti
 
 | Group | Settings |
 |---|---|
-| Engines | Use Foul Play, Foul Play tiers (OU, UU, RU), Foul Play search time, use Gladion, allow Tera plays, calculator fallback when offline, response timeout, minimum confidence, ranked actions shown, compare with calculator, position eval, connection test |
+| Engines | Use the search, search tiers (OU, UU, RU), search time, use Gladion, allow Tera plays, calculator fallback when offline, response timeout, minimum confidence, ranked actions shown, compare with calculator, position eval, connection test |
 | Battle overlay | On or off, only while choosing, each of the seven parts above, opacity, size |
 | Theme | Cosmic, Midnight, Aurora, Sakura, Abyss and Obsidian, eight accent colours or your own, accent follows theme |
 | Particles | On or off, style (embers, stardust, wisps, petals, bubbles, sparks or fireflies), amount, speed, twinkling stars, shooting stars, soft glow |
@@ -116,14 +129,20 @@ Particles pause when the panel is collapsed, when the tab is hidden, or when ani
 
 ## Other models
 
-Foul Play is the strongest option that runs on a normal PC. [Metamon](https://arxiv.org/abs/2504.04395) (transformer policies, needs a CUDA GPU) and [PokéChamp](https://arxiv.org/abs/2503.04094) (language model plus minimax, too slow for the turn timer) were also looked at. Neither has published Gen 9 UU or RU results.
+poke-engine is the strongest option that runs in a browser. Foul Play, built on it, reports 80% GXE and a 1879 peak in Gen 9 OU. [Metamon](https://arxiv.org/abs/2504.04395) (transformer policies, needs a CUDA GPU) and [PokéChamp](https://arxiv.org/abs/2503.04094) (language model plus minimax, too slow for the turn timer) were also looked at.
 
 ## Building
 
 In `source`: `npm ci`, then
 `npx esbuild ui.js --bundle --target=chrome115 --outfile=../extension/scout.js`.
-Tests: `node test.cjs`, `node multi.cjs`, `node tactical.cjs`, `node gladion.cjs`, `node settings.cjs`, `node migrate.cjs`, `node modes.cjs` and `node ou.cjs`. The Foul Play server has its own end-to-end test, `engine/test_foulplay.py`, which the Windows build runs.
+Tests: `node test.cjs`, `node multi.cjs`, `node tactical.cjs`, `node gladion.cjs`, `node settings.cjs`, `node migrate.cjs`, `node modes.cjs`, `node ou.cjs` and `node search.cjs`. The last two run real searches on the WebAssembly engine.
 
-The Windows zip is built by `.github/workflows/windows-download.yml`: it clones Foul Play at the pinned commit, compiles poke-engine for Windows, installs everything into an embedded Python, tests it, and publishes the zip as the `latest` release.
+The search engine is built from `engine-wasm`, a small Rust crate around poke-engine. With Rust and `wasm-bindgen-cli` 0.2.127 installed:
+
+```
+cd engine-wasm
+cargo build --release --target wasm32-unknown-unknown
+wasm-bindgen --target web --no-typescript --out-dir ../extension/search target/wasm32-unknown-unknown/release/movemaster_engine.wasm
+```
 
 See [README.txt](README.txt) for controls, auto-play rules and how it works.

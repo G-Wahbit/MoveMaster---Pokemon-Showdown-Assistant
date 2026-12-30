@@ -1,6 +1,9 @@
-// OU in the panel: Smogon sets arrive, Team Preview picks a lead, the calculator plays the turn.
+// OU in the panel: Smogon sets and usage stats arrive, Team Preview picks a lead, and a turn is played,
+// once by the calculator and once by the built-in search running the real poke-engine WebAssembly.
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom')
-const wait=()=>new Promise(r=>setTimeout(r,60))
+const wait=()=>new Promise(r=>setTimeout(r,60)),path=require('path')
+let E
+const answer=(w,a)=>w.dispatchEvent(new w.MessageEvent('message',{data:{kind:'movemaster.result',token:a.token,result:{results:a.packet.states.map(x=>JSON.parse(E.search(x,a.packet.ms,0))),ms:a.packet.ms}},origin:'https://play.pokemonshowdown.com',source:w}))
 async function run(fp){
  const sim=new JSDOM('<div></div>',{url:'https://play.pokemonshowdown.com/',runScripts:'outside-only',pretendToBeVisual:true})
  const w=sim.window,doc=w.document
@@ -8,7 +11,7 @@ async function run(fp){
  w.setInterval=fn=>tick=fn;w.Date.now=()=>t
  w.HTMLElement.prototype.getClientRects=()=>[1]
  w.HTMLCanvasElement.prototype.getContext=()=>null
- w.localStorage.setItem('movemaster.settings.v1',JSON.stringify({format:'gen9ou',lead:'auto',foulplay:fp,fpThink:1000}))
+ w.localStorage.setItem('movemaster.settings.v1',JSON.stringify({format:'gen9ou',lead:'auto',search:fp,searchMs:300}))
  w.app={user:{get:()=>'testbot'},rooms:{}}
  w.addEventListener('message',e=>{if(e.data?.kind==='movemaster.ask')asks.push(e.data);if(e.data?.kind==='movemaster.sets')setAsks.push(e.data)})
  w.eval(fs.readFileSync('../extension/scout.js','utf8'))
@@ -16,7 +19,7 @@ async function run(fp){
  await wait()
  assert.equal(setAsks.length,1);assert.equal(setAsks[0].format,'gen9ou')
  const sets={'Great Tusk':{'Spinner':{moves:['Rapid Spin','Headlong Rush','Ice Spinner','Knock Off'],ability:'Protosynthesis',item:'Booster Energy',nature:'Jolly',evs:{hp:252,atk:4,spe:252}}},Gholdengo:{'Nasty Plot':{moves:['Nasty Plot','Make It Rain','Shadow Ball','Recover'],ability:'Good as Gold',item:'Leftovers',nature:'Timid',evs:{hp:252,spa:4,spe:252}}}}
- w.dispatchEvent(new w.MessageEvent('message',{data:{kind:'movemaster.setsResult',token:setAsks[0].token,result:{sets}},origin:'https://play.pokemonshowdown.com',source:w}))
+ w.dispatchEvent(new w.MessageEvent('message',{data:{kind:'movemaster.setsResult',token:setAsks[0].token,result:{sets,usage:{'Great Tusk':{moves:{'Headlong Rush':.9,'Rapid Spin':.9,'Ice Spinner':.6,'Knock Off':.6},items:{'Booster Energy':.7,Leftovers:.3},abilities:{Protosynthesis:1},spreads:{'Jolly:0/252/0/0/4/252':1},teraTypes:{Steel:1}},Gholdengo:{moves:{'Make It Rain':.9,'Shadow Ball':.9,'Nasty Plot':.7,Recover:.6,Trick:.3},items:{'Choice Scarf':.4,'Air Balloon':.6},abilities:{'Good as Gold':1},spreads:{'Timid:0/0/0/252/4/252':1},teraTypes:{Fairy:1}}}}},origin:'https://play.pokemonshowdown.com',source:w}))
  await wait()
  assert.match($('#dexCount').textContent,/2 forms/)
  const rid='battle-gen9ou-5',el=doc.createElement('div');el.id='room-'+rid
@@ -29,13 +32,13 @@ async function run(fp){
  $('#name').value='testbot';$('#ok').click();$('#auto').click()
  tick();await wait()
  if(fp){
-  assert.equal(asks.length,1,'Team Preview goes to Foul Play');const a=asks[0]
-  assert.equal(a.engine,'foulplay');assert.equal(a.packet.format,'gen9ou');assert.equal(a.packet.budget_ms,1000);assert(a.packet.request.teamPreview)
-  assert(a.packet.lines.includes('|poke|p2|Gholdengo|'));assert(!a.packet.lines.some(l=>l.startsWith('|c|')),'chat stays out')
-  t+=1000;tick();assert.equal(clicked.length,0,'waits for Foul Play')
-  w.dispatchEvent(new w.MessageEvent('message',{data:{kind:'movemaster.result',token:a.token,result:{policy:'visits',preview:true,ms:900,choices:[{type:'switch',pos:1,tera:false,score:.7},{type:'switch',pos:0,tera:false,score:.3}]}},origin:'https://play.pokemonshowdown.com',source:w}))
-  await wait();tick()
-  assert.match($('#rec').textContent,/Foul Play lead.*Kingambit/);assert.deepEqual(clicked,['Kingambit'])
+  assert.equal(asks.length,1,'Team Preview goes to the search');const a=asks[0]
+  assert.equal(a.engine,'search');assert.equal(a.packet.ms,300);assert(a.packet.states.length>=2)
+  assert(a.packet.states.every(x=>x.endsWith('/true')&&/GHOLDENGO,100,STEEL,GHOST/.test(x)&&/GOODASGOLD/.test(x)),'preview state with usage-based foe sets')
+  t+=1000;tick();assert.equal(clicked.length,0,'waits for the search')
+  answer(w,a);await wait();tick()
+  console.log('preview',$('#rec').textContent,clicked)
+  assert.match($('#rec').textContent,/Search lead/);assert.equal(clicked.length,1)
  }else{
   t+=1000;tick()
   assert.equal(asks.length,0)
@@ -50,21 +53,21 @@ async function run(fp){
  room.battle={turn:1,stepQueue:['|switch|p1a: Kingambit|Kingambit, M|341/341','|switch|p2a: Gholdengo|Gholdengo|100/100','|turn|1'],nearSide:{active:[{speciesForme:'Kingambit',level:100,hp:341,maxhp:341}]},farSide:{active:[{speciesForme:'Gholdengo',level:100,hp:100,maxhp:100,moveTrack:[]}],pokemon:[{speciesForme:'Great Tusk'},{speciesForme:'Gholdengo',hp:100,maxhp:100}]}}
  tick();await wait()
  if(fp){
-  assert.equal(asks.length,2);const a=asks[1];assert.equal(a.engine,'foulplay');assert.equal(a.packet.room,rid)
-  w.dispatchEvent(new w.MessageEvent('message',{data:{kind:'movemaster.result',token:a.token,result:{policy:'visits',ms:1400,iterations:52000,choices:[{type:'move',pos:2,tera:false,score:.6},{type:'move',pos:0,tera:false,score:.3},{type:'move',pos:0,tera:true,score:.1}]}},origin:'https://play.pokemonshowdown.com',source:w}))
-  await wait();t+=1000;tick();tick()
+  assert.equal(asks.length,2);const a=asks[1];assert.equal(a.engine,'search')
+  assert(a.packet.states.every(x=>/^KINGAMBIT,100,DARK,STEEL/.test(x)&&x.endsWith('/false')),'turn state with Kingambit active')
+  answer(w,a);await wait();t+=1000;tick();tick()
   console.log($('#rec').textContent,'|',$('#engine').textContent,clicked)
-  assert.match($('#rec').textContent,/Foul Play pick.*Iron Head/);assert.match($('#rec').textContent,/60\.0%/);assert.match($('#rec').textContent,/52,000 simulations/)
-  assert.match($('#gl').textContent,/1\.4 s/)
-  assert.deepEqual(clicked.slice(-1),['Iron Head'])
+  assert.match($('#rec').textContent,/Search pick/);assert.match($('#rec').textContent,/Top choice of the search \([\d,]+ simulations\)/)
+  assert.equal(clicked.length,2,'the search picked a move and it was played')
+  assert(['Kowtow Cleave','Sucker Punch','Iron Head','Swords Dance'].includes(clicked[1]))
  }else{
   t+=1000;tick();tick()
   console.log($('#rec').textContent,'|',$('#engine').textContent,clicked)
-  assert.equal(asks.length,0,'no engine in OU when Foul Play is off')
+  assert.equal(asks.length,0,'no engine in OU when the search is off')
   assert.match($('#rec').textContent,/Calculator pick · OU/)
   assert.equal(clicked.length,2,'a move was played')
  }
  assert.match($('#live').textContent,/Gholdengo/)
  w.close()
 }
-;(async()=>{await run(false);await run(true);console.log('OU panel tests passed')})().catch(e=>{console.error(e);process.exit(1)})
+;(async()=>{E=await import(path.join(__dirname,'../extension/search/movemaster_engine.js'));E.initSync({module:fs.readFileSync(path.join(__dirname,'../extension/search/movemaster_engine_bg.wasm'))});await run(false);await run(true);console.log('OU panel tests passed')})().catch(e=>{console.error(e);process.exit(1)})
