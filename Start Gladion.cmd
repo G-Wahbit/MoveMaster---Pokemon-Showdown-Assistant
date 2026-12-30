@@ -1,5 +1,8 @@
 @echo off
 setlocal
+title TurnScout - Gladion engine
+echo TurnScout 3 ^| Gladion v1.1 local engine
+echo.
 cd /d "%~dp0"
 set "PYTHONNOUSERSITE=1"
 set "PYTHONUTF8=1"

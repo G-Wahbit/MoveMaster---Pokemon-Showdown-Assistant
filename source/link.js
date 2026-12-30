@@ -19,9 +19,9 @@ function select(result,opts,me,side,canTera,x,a){
   if(!o)continue
   const label=c.type==='move'?me.moves[c.pos]:side[c.pos]?.name
   if(!label)continue
-  list.push({...o,score:c.score,tera:!!c.tera,label:(c.tera?'Tera + ':'')+label,why:'Gladion 1.1 / '+result.ms+' ms / policy'})
+  list.push({...o,score:c.score,tera:!!c.tera,label:(c.tera?'Tera + ':'')+label,why:'Top choice of the Gladion 1.1 policy network'})
  }
  if(!list.length||!x)return list[0]
- try{return refine(list,x,a)}catch{return {...list[0],why:list[0].why+' / checks unavailable'}}
+ try{return refine(list,x,a)}catch{return {...list[0],why:list[0].why+' · safety checks unavailable'}}
 }
 module.exports={packet,select}

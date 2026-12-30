@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TurnScout | Gladion 1.1",
-  "version": "2.1.0",
-  "description": "Local matchup, speed and damage estimates with optional registered-bot controls.",
+  "version": "3.0.0",
+  "description": "Matchup, speed and damage insight for Pokémon Showdown, with local Gladion 1.1 rankings and registered-bot controls.",
   "content_scripts": [
     {
       "matches": [
@@ -29,5 +29,11 @@
   },
   "host_permissions": [
     "http://127.0.0.1/*"
-  ]
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
 }
