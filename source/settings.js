@@ -35,6 +35,8 @@ const ENUMS={theme:Object.keys(THEMES),density:['cozy','compact'],particleStyle:
 const defaults={
  // Engine
  neural:true,tera:true,backup:true,timeout:2200,minConfidence:0,showCalc:true,ranks:3,showEval:true,
+ // The built-in search for OU, UU and RU
+ search:true,searchFormats:{gen9ou:true,gen9uu:true,gen9ru:true},searchMs:2000,
  // Play
  format:'gen9randombattle',mode:'ladder',challengeName:'',acceptFrom:'',teamName:'',lead:'auto',
  // Automation
@@ -46,17 +48,17 @@ const defaults={
  // Particles
  particles:true,particleStyle:'auto',particleDensity:60,particleSpeed:50,stars:true,shooting:true,glow:true,
  // Overlay on the battle itself
- overlay:true,overlayOpacity:96,overlayScale:100,
- ov:{damage:true,pick:true,ranks:true,foe:true,speed:true,threat:true,switches:true},
+ overlay:true,overlayOpacity:80,overlayScale:90,overlayTurnOnly:true,
+ hud:{damage:true,pick:true,ranks:false,foe:false,speed:false,threat:false,switches:false},
  // Controls
  hotkeys:true,toggleKey:true,overlayKey:true,
  // Remembered state
- botName:'',pos:null,collapsed:false,tab:'battle'
+ v:2,botName:'',pos:null,collapsed:false,tab:'battle'
 }
 
 const ranges={timeout:[800,6000],minConfidence:[0,90],ranks:[1,6],thinkMs:[300,6000],jitter:[0,4000],width:[300,560],scale:[80,130],opacity:[60,100],
- particleDensity:[5,100],particleSpeed:[5,100],overlayOpacity:[40,100],overlayScale:[80,140]}
-const NESTED=['sections','ov']
+ particleDensity:[5,100],particleSpeed:[5,100],overlayOpacity:[30,100],overlayScale:[70,130],searchMs:[300,8000]}
+const NESTED=['sections','hud','searchFormats']
 const clamp=(v,[lo,hi])=>Math.min(hi,Math.max(lo,Math.round(v)))
 const clean=(v,n=64)=>String(v).replace(/[\u0000-\u001f<>]/g,'').slice(0,n)
 
@@ -88,7 +90,12 @@ function load(){
  const ls=store()
  try{
   const raw=ls?.getItem(KEY)
-  if(raw)return sanitize(JSON.parse(raw))
+  if(raw){
+   const o=JSON.parse(raw)
+   // Version 2 made the battle overlay quieter, so older overlay sizes give way to the new defaults.
+   if(o&&(o.v||1)<2){delete o.overlayOpacity;delete o.overlayScale;o.v=2}
+   return sanitize(o)
+  }
   // Carry settings over from TurnScout, but start on the new MoveMaster look.
   for(const k of LEGACY){
    const old=ls?.getItem(k)

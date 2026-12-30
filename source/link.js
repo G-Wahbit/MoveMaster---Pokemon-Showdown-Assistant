@@ -11,7 +11,7 @@ function packet(room){
  return {request,lines,first:initial.get(b)}
 }
 const {refine}=require('./tactics')
-function select(result,opts,me,side,canTera,x,a){
+function select(result,opts,me,side,canTera,x,a,engine='Gladion 1.1'){
  const list=[]
  for(const c of result?.choices||[]){
   if(c.tera&&!canTera)continue
@@ -19,7 +19,7 @@ function select(result,opts,me,side,canTera,x,a){
   if(!o)continue
   const label=c.type==='move'?me.moves[c.pos]:side[c.pos]?.name
   if(!label)continue
-  list.push({...o,score:c.score,tera:!!c.tera,label:(c.tera?'Tera + ':'')+label,why:'Top choice of the Gladion 1.1 policy network'})
+  list.push({...o,score:c.score,tera:!!c.tera,label:(c.tera?'Tera + ':'')+label,why:engine==='MoveMaster search'?'Top choice of the search'+(result.iterations?' ('+Number(result.iterations).toLocaleString('en')+' simulations)':''):'Top choice of the Gladion 1.1 policy network'})
  }
  if(!list.length||!x)return list[0]
  try{return refine(list,x,a)}catch{return {...list[0],why:list[0].why+' · safety checks unavailable'}}

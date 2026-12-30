@@ -8,3 +8,6 @@ node_modules/
 /engine/*
 !/engine/server.py
 !/engine/requirements.txt
+
+# Rust build output for the search engine
+/engine-wasm/target/

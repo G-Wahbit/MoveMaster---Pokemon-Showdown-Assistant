@@ -3,6 +3,10 @@ Copyright (c) 2013-2025 Honko and other contributors.
 Data derived from user-supplied PKMNExperience(1).md, pkmn/randbats and Pokémon Showdown.
 https://pkmn.github.io/randbats/ and https://github.com/smogon/pokemon-showdown
 Copyright (c) 2011-2026 Guangcong Luo and other contributors.
+Search engine for OU, UU and RU: poke-engine by pmariglia, MIT License,
+https://github.com/pmariglia/poke-engine, compiled to WebAssembly in
+extension/search. Copyright (c) 2024 pmariglia.
+Usage statistics: Smogon, processed by pkmn.cc, https://data.pkmn.cc/
 Pokémon and associated names belong to their respective owners. Unofficial tool.
 
 MIT License

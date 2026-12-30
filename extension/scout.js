@@ -26507,7 +26507,7 @@
         return { request, lines, first: initial.get(b) };
       }
       var { refine } = require_tactics();
-      function select2(result, opts, me, side, canTera, x, a) {
+      function select2(result, opts, me, side, canTera, x, a, engine = "Gladion 1.1") {
         const list = [];
         for (const c of result?.choices || []) {
           if (c.tera && !canTera) continue;
@@ -26515,7 +26515,7 @@
           if (!o) continue;
           const label = c.type === "move" ? me.moves[c.pos] : side[c.pos]?.name;
           if (!label) continue;
-          list.push({ ...o, score: c.score, tera: !!c.tera, label: (c.tera ? "Tera + " : "") + label, why: "Top choice of the Gladion 1.1 policy network" });
+          list.push({ ...o, score: c.score, tera: !!c.tera, label: (c.tera ? "Tera + " : "") + label, why: engine === "MoveMaster search" ? "Top choice of the search" + (result.iterations ? " (" + Number(result.iterations).toLocaleString("en") + " simulations)" : "") : "Top choice of the Gladion 1.1 policy network" });
         }
         if (!list.length || !x) return list[0];
         try {
@@ -26755,6 +26755,327 @@
     }
   });
 
+  // native.js
+  var require_native = __commonJS({
+    "native.js"(exports, module) {
+      var { Pokemon, Generations, toID: id2 } = require_dist();
+      var { find: find2 } = require_core();
+      var gen = Generations.get(9);
+      var UP = (s) => (s == null ? "" : id2(s)).toUpperCase() || "NONE";
+      var STATUS = { brn: "BURN", par: "PARALYZE", slp: "SLEEP", frz: "FREEZE", psn: "POISON", tox: "TOXIC" };
+      var WEATHER = { sunnyday: "SUN", raindance: "RAIN", sandstorm: "SAND", hail: "HAIL", snow: "SNOW", snowscape: "SNOW", desolateland: "HARSHSUN", primordialsea: "HEAVYRAIN", deltastream: "DELTASTREAM" };
+      var TERRAIN = { electricterrain: "ELECTRICTERRAIN", psychicterrain: "PSYCHICTERRAIN", mistyterrain: "MISTYTERRAIN", grassyterrain: "GRASSYTERRAIN" };
+      var VOLATILES = new Set("AQUARING ATTRACT AUTOTOMIZE BANEFULBUNKER BIDE BOUNCE BURNINGBULWARK CHARGE CONFUSION CURSE DEFENSECURL DESTINYBOND DIG DISABLE DIVE ELECTRIFY ELECTROSHOT EMBARGO ENCORE ENDURE FLASHFIRE FLINCH FLY FOCUSENERGY FOLLOWME FORESIGHT FREEZESHOCK GASTROACID GEOMANCY GLAIVERUSH GRUDGE HEALBLOCK HELPINGHAND ICEBURN IMPRISON INGRAIN KINGSSHIELD LASERFOCUS LEECHSEED LIGHTSCREEN LOCKEDMOVE MAGICCOAT MAGNETRISE MAXGUARD METEORBEAM MINIMIZE MIRACLEEYE MUSTRECHARGE NIGHTMARE NORETREAT OCTOLOCK PARTIALLYTRAPPED PERISH4 PERISH3 PERISH2 PERISH1 PHANTOMFORCE POWDER POWERSHIFT POWERTRICK PROTECT PROTOSYNTHESISATK PROTOSYNTHESISDEF PROTOSYNTHESISSPA PROTOSYNTHESISSPD PROTOSYNTHESISSPE QUARKDRIVEATK QUARKDRIVEDEF QUARKDRIVESPA QUARKDRIVESPD QUARKDRIVESPE RAGE RAGEPOWDER RAZORWIND REFLECT ROOST SALTCURE SHADOWFORCE SKULLBASH SKYATTACK SKYDROP SILKTRAP SLOWSTART SMACKDOWN SNATCH SOLARBEAM SOLARBLADE SPARKLINGARIA SPIKYSHIELD SPOTLIGHT STOCKPILE SUBSTITUTE SYRUPBOMB TARSHOT TAUNT TELEKINESIS THROATCHOP TRUANT TORMENT TYPECHANGE UNBURDEN UPROAR YAWN TRAPPED".split(" "));
+      var TIMED = { reflect: 5, lightscreen: 5, auroraveil: 5, tailwind: 4, safeguard: 5, mist: 5 };
+      var CONDITIONS = ["auroraveil", "craftyshield", "healingwish", "lightscreen", "luckychant", "lunardance", "matblock", "mist", "protect", "quickguard", "reflect", "safeguard", "spikes", "stealthrock", "stickyweb", "tailwind", "toxiccount", "toxicspikes", "wideguard"];
+      var species = (n) => gen.species.get(id2(n));
+      var pick = (a, r) => a[Math.floor(r() * a.length)];
+      var clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      var nameOf = (p) => p?.speciesForme || p?.species?.name || String(p?.details || p?.name || "").split(",")[0];
+      function mon(o) {
+        const types = (o.types || ["Normal"]).map(UP).concat("TYPELESS").slice(0, 2);
+        const base = (o.baseTypes || o.types || ["Normal"]).map(UP).concat("TYPELESS").slice(0, 2);
+        const moves = [...o.moves.slice(0, 4).map((m) => UP(m.id) + ";" + !!m.disabled + ";" + clamp(Math.round(m.pp ?? 16), 0, 64))];
+        while (moves.length < 4) moves.push("NONE;true;0");
+        const s = o.stats;
+        return [
+          UP(o.species),
+          o.level || 100,
+          types[0],
+          types[1],
+          base[0],
+          base[1],
+          Math.max(0, Math.round(o.hp)),
+          Math.max(1, Math.round(o.maxhp)),
+          UP(o.ability),
+          UP(o.baseAbility || o.ability),
+          UP(o.item),
+          UP(o.nature || "serious"),
+          (o.evs || [85, 85, 85, 85, 85, 85]).join(";"),
+          s.atk,
+          s.def,
+          s.spa,
+          s.spd,
+          s.spe,
+          STATUS[o.status] || "NONE",
+          o.restTurns || 0,
+          o.sleepTurns || 0,
+          o.weight || 1,
+          ...moves,
+          false,
+          !!o.terastallized,
+          UP(o.teraType || o.types?.[0] || "normal")
+        ].join(",");
+      }
+      var EMPTY = mon({ species: "none", hp: 0, maxhp: 1, stats: { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }, moves: [] });
+      function side(o) {
+        const mons = o.mons.slice(0, 6).map(mon);
+        while (mons.length < 6) mons.push(EMPTY);
+        const c = o.conditions || {}, b = o.boosts || {}, d = o.durations || {};
+        return [
+          ...mons,
+          clamp(o.active | 0, 0, 5),
+          CONDITIONS.map((k) => c[k] | 0).join(";"),
+          (o.volatiles || []).map((v) => v + ":").join(""),
+          [d.confusion | 0, d.encore | 0, d.lockedmove | 0, d.slowstart | 0, d.taunt | 0, d.yawn | 0].join(";"),
+          o.sub | 0,
+          b.atk | 0,
+          b.def | 0,
+          b.spa | 0,
+          b.spd | 0,
+          b.spe | 0,
+          b.accuracy | 0,
+          b.evasion | 0,
+          0,
+          0,
+          0,
+          0,
+          !!o.forceSwitch,
+          "NONE",
+          false,
+          false,
+          !!o.forceTrapped,
+          "move:none",
+          false
+        ].join("=");
+      }
+      function field(b) {
+        const w = WEATHER[id2(b?.weather)];
+        const pw = (b?.pseudoWeather || []).map((v) => [id2(v[0]), Number(v[2]) || Number(v[1]) || 0]);
+        const t = pw.find(([k]) => TERRAIN[k]), tr = pw.find(([k]) => k === "trickroom");
+        return [(w || "NONE") + ";" + (w ? Number(b.weatherTimeLeft) || Number(b.weatherMinTimeLeft) || 5 : -1), (t ? TERRAIN[t[0]] : "NONE") + ";" + (t ? t[1] || 5 : 0), tr ? "true;" + (tr[1] || 5) : "false;0"];
+      }
+      function sideConditions(s, active) {
+        const out = {};
+        for (const [k, v] of Object.entries(s?.sideConditions || {})) {
+          const key = id2(k);
+          if (["spikes", "toxicspikes"].includes(key)) out[key] = Number(v?.[1]) || 1;
+          else if (["stealthrock", "stickyweb"].includes(key)) out[key] = 1;
+          else if (TIMED[key]) out[key] = Number(v?.[2]) || Number(v?.[3]) || TIMED[key];
+        }
+        if (active?.status === "tox") out.toxiccount = Math.max(1, Number(active.statusData?.toxicTurns) || 1);
+        return out;
+      }
+      function activeState(p, maxhp) {
+        const vol = Object.keys(p?.volatiles || {}).map(id2);
+        const out = { boosts: { ...p?.boosts }, volatiles: [], durations: {}, sub: 0 };
+        for (const v of vol) {
+          const u = v.toUpperCase();
+          if (VOLATILES.has(u)) out.volatiles.push(u);
+          if (["protosynthesis", "quarkdrive"].includes(v)) {
+            const st = id2(p.volatiles[v]?.[1] || "").slice(0, 3) || "atk";
+            if (VOLATILES.has(u + st.toUpperCase())) out.volatiles.push(u + st.toUpperCase());
+          }
+        }
+        if (out.volatiles.includes("SUBSTITUTE")) out.sub = Math.floor(maxhp / 4);
+        if (out.volatiles.includes("CONFUSION")) out.durations.confusion = 2;
+        if (out.volatiles.includes("TAUNT")) out.durations.taunt = 3;
+        if (out.volatiles.includes("ENCORE")) out.durations.encore = 3;
+        if (out.volatiles.includes("YAWN")) out.durations.yawn = 1;
+        const tc = p?.volatiles?.typechange?.[1];
+        if (typeof tc === "string" && !out.volatiles.includes("TYPECHANGE")) {
+          out.volatiles.push("TYPECHANGE");
+        }
+        if (typeof tc === "string") out.types = tc.split("/").filter(Boolean);
+        return out;
+      }
+      var statsOf = (name, level, nature, evs) => {
+        try {
+          const pk = new Pokemon(gen, name, { level, nature: nature || "Serious", evs: evs || { hp: 85, atk: 85, def: 85, spa: 85, spd: 85, spe: 85 } });
+          return { maxhp: pk.maxHP(), stats: pk.rawStats };
+        } catch {
+          return { maxhp: 300, stats: { atk: 200, def: 200, spa: 200, spd: 200, spe: 200 } };
+        }
+      };
+      var evList = (e) => e ? ["hp", "atk", "def", "spa", "spd", "spe"].map((k) => clamp(Number(e[k]) || 0, 0, 252)) : void 0;
+      function mine(req, near) {
+        const team = req?.side?.pokemon || [];
+        const activeIdx = Math.max(0, team.findIndex((p) => p.active));
+        const mons = team.map((p, i) => {
+          const name = nameOf(p), sp = species(name), cond = String(p.condition || "");
+          const m = cond.match(/^(\d+)\/(\d+)/), fainted = /fnt/.test(cond);
+          const status2 = cond.split(" ")[1] && !fainted ? cond.split(" ")[1] : "";
+          const activeMoves = i === activeIdx ? req.active?.[0]?.moves || null : null;
+          const moves = (p.moves || []).map((mv, k) => {
+            const am = activeMoves?.find((x) => id2(x.id || x.move) === id2(mv)) || activeMoves?.[k];
+            return { id: mv, pp: am?.pp ?? gen.moves.get(id2(mv))?.pp ?? 16, disabled: !!am?.disabled };
+          });
+          const tera = typeof p.terastallized === "string" && p.terastallized;
+          const client = (near?.pokemon || []).find((c) => id2(nameOf(c)) === id2(name));
+          return {
+            species: name,
+            level: Number(String(p.details).match(/, L(\d+)/)?.[1]) || 100,
+            types: sp?.types || ["Normal"],
+            hp: fainted ? 0 : Number(m?.[1]) || 0,
+            maxhp: Number(m?.[2]) || statsOf(sp?.name || name, 100).maxhp,
+            ability: p.ability || p.baseAbility,
+            baseAbility: p.baseAbility || p.ability,
+            item: p.item,
+            stats: p.stats || statsOf(name, 100).stats,
+            status: status2,
+            sleepTurns: Number(client?.statusData?.sleepTurns) || 0,
+            weight: sp?.weightkg || 1,
+            moves,
+            terastallized: !!tera,
+            teraType: tera || p.teraType
+          };
+        });
+        return { mons, active: activeIdx };
+      }
+      function wpick(obj, r, skip = () => false) {
+        const e = Object.entries(obj || {}).filter(([k, w]) => w > 0 && !skip(id2(k)));
+        const t = e.reduce((a, [, w]) => a + w, 0);
+        if (!t) return void 0;
+        let x = r() * t;
+        for (const [k, w] of e) if ((x -= w) <= 0) return k;
+        return e[e.length - 1][0];
+      }
+      var LOCKED = (i) => /^choice/.test(i) || i === "assaultvest";
+      var isStatus = (m) => gen.moves.get(id2(m))?.category === "Status";
+      var ukey = (usage2, name) => {
+        if (!usage2) return null;
+        if (!usage2.__ix) Object.defineProperty(usage2, "__ix", { value: new Map(Object.keys(usage2).map((k) => [id2(k), k])) });
+        const n = id2(name);
+        return usage2[usage2.__ix.get(n) || usage2.__ix.get(n.replace(/tera$/, ""))] || null;
+      };
+      function spreadOf(key) {
+        const m = String(key || "").match(/^(\w+):(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d+)\/(\d+)$/);
+        return m ? { nature: m[1], evs: { hp: +m[2], atk: +m[3], def: +m[4], spa: +m[5], spd: +m[6], spe: +m[7] } } : null;
+      }
+      function fromUsage(u, seen, item, ability, r) {
+        const usedStatus = seen.some(isStatus);
+        const it = item ?? id2(wpick(u.items, r, (k) => k === "nothing" || usedStatus && LOCKED(k)) || "");
+        const locked = LOCKED(it);
+        const moves = [...seen], pool = { ...u.moves };
+        while (moves.length < 4) {
+          const m = wpick(pool, r, (k) => k === "nothing" || moves.includes(k) || locked && isStatus(k));
+          if (!m) break;
+          moves.push(id2(m));
+          delete pool[m];
+        }
+        const sp = spreadOf(wpick(u.spreads, r));
+        return { moves, item: it, ability: ability || id2(wpick(u.abilities, r) || ""), nature: sp?.nature, evs: sp?.evs, tera: wpick(u.teraTypes, r) };
+      }
+      function theirs(far, book, r, usage2) {
+        const list = (far?.pokemon || []).slice(0, 6);
+        const activeIdx = Math.max(0, list.indexOf(far?.active?.[0]));
+        const mons = list.map((p) => {
+          const name = nameOf(p), sp = species(name);
+          const seen = [...new Set((p.moveTrack || []).map((x) => x[0]).filter((m) => m && !String(m).startsWith("*")).map(id2))];
+          const item = p.item ? id2(p.item) : p.prevItem ? "" : null, ability = id2(p.ability || p.baseAbility || "");
+          const tera = typeof p.terastallized === "string" && p.terastallized;
+          const u = ukey(usage2, name);
+          if (u) {
+            const g = fromUsage(u, seen, item, ability, r), level2 = p.level || 100, { maxhp: maxhp2, stats: stats2 } = statsOf(sp?.name || name, level2, g.nature, g.evs);
+            const pct2 = p.fainted || p.status === "fnt" ? 0 : p.maxhp ? p.hp / p.maxhp : 1;
+            return {
+              species: name,
+              level: level2,
+              types: sp?.types || ["Normal"],
+              hp: Math.round(maxhp2 * pct2),
+              maxhp: maxhp2,
+              ability: g.ability || id2(sp?.abilities?.[0] || ""),
+              item: g.item,
+              nature: g.nature,
+              evs: evList(g.evs),
+              stats: stats2,
+              status: p.status === "fnt" ? "" : p.status || "",
+              sleepTurns: Number(p.statusData?.sleepTurns) || 0,
+              weight: sp?.weightkg || 1,
+              moves: g.moves.map((m) => ({ id: m, pp: gen.moves.get(m)?.pp || 16 })),
+              terastallized: !!tera,
+              teraType: tera || g.tera || sp?.types?.[0] || "Normal"
+            };
+          }
+          const all = book?.[find2(book, name)]?.sets || [];
+          const fits = all.filter((s) => seen.every((m) => s.moves.some((x) => id2(x) === m)) && (!item || s.items.some((i) => id2(i) === item)) && (!ability || s.abilities.some((a) => id2(a) === ability)));
+          const set = fits.length ? pick(fits, r) : all.length ? pick(all, r) : null;
+          const pool = (set?.moves || []).map(id2).filter((m) => !seen.includes(m));
+          const moves = [...seen];
+          while (moves.length < 4 && pool.length) moves.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+          const level = p.level || 100, { maxhp, stats } = statsOf(sp?.name || name, level, set?.nature, set?.evs);
+          const pct = p.fainted || p.status === "fnt" ? 0 : p.maxhp ? p.hp / p.maxhp : 1;
+          return {
+            species: name,
+            level,
+            types: sp?.types || ["Normal"],
+            hp: Math.round(maxhp * pct),
+            maxhp,
+            ability: ability || id2(pick(set?.abilities?.filter(Boolean) || [], r) || sp?.abilities?.[0] || ""),
+            item: item ?? id2(pick(set?.items || [""], r) || ""),
+            nature: set?.nature,
+            evs: evList(set?.evs),
+            stats,
+            status: p.status === "fnt" ? "" : p.status || "",
+            sleepTurns: Number(p.statusData?.sleepTurns) || 0,
+            weight: sp?.weightkg || 1,
+            moves: moves.map((m) => ({ id: m, pp: gen.moves.get(m)?.pp || 16 })),
+            terastallized: !!tera,
+            teraType: tera || pick(set?.tera?.length ? set.tera : sp?.types || ["Normal"], r)
+          };
+        });
+        return { mons, active: activeIdx };
+      }
+      function rng(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a = a + 1831565813 | 0;
+          let t = Math.imul(a ^ a >>> 15, 1 | a);
+          t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+          return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+      }
+      function states(room, { book, usage: usage2, n = 3, seed = Date.now(), preview: preview2 = false } = {}) {
+        const b = room?.battle, req = room?.request || b?.request;
+        if (!b || !req?.side?.pokemon?.length) return null;
+        const near = b.nearSide || b.mySide, far = b.farSide || b.yourSide;
+        if (!(far?.pokemon || []).length) return null;
+        const r = rng(seed), me = mine(req, near), usActive = near?.active?.[0], themActive = far?.active?.[0];
+        const out = [];
+        for (let i = 0; i < n; i++) {
+          const foe = theirs(far, book, r, usage2);
+          const a1 = preview2 ? {} : activeState(usActive, me.mons[me.active]?.maxhp || 1), a2 = preview2 ? {} : activeState(themActive, foe.mons[foe.active]?.maxhp || 1);
+          if (a1.types) me.mons[me.active].types = a1.types;
+          if (a2.types) foe.mons[foe.active].types = a2.types;
+          const s1 = side({ ...me, ...a1, active: preview2 ? 0 : me.active, conditions: sideConditions(near, usActive), forceSwitch: !!req.forceSwitch?.[0], forceTrapped: !!req.active?.[0]?.trapped });
+          const s2 = side({ ...foe, ...a2, active: preview2 ? 0 : foe.active, conditions: sideConditions(far, themActive) });
+          out.push([s1, s2, ...field(preview2 ? null : b), !!preview2].join("/"));
+        }
+        return out;
+      }
+      function choices2(results, req, { preview: preview2 = false } = {}) {
+        const team = req?.side?.pokemon || [], moves = req?.active?.[0]?.moves || [], canTera = !!req?.active?.[0]?.canTerastallize;
+        const score = /* @__PURE__ */ new Map(), ok = results.filter((x) => x?.s1?.length);
+        let iterations = 0;
+        for (const res of ok) {
+          iterations += res.iterations | 0;
+          const total = res.s1.reduce((a, o) => a + (o.v | 0), 0) || 1;
+          for (const o of res.s1) {
+            const c = String(o.c).toLowerCase(), sw = c.startsWith("switch ");
+            let key = null;
+            if (sw || preview2) {
+              const who = sw ? c.slice(7) : c;
+              const pos = team.findIndex((p) => id2(nameOf(p)) === id2(who) && !/fnt/.test(p.condition || ""));
+              if (pos >= 0 && (preview2 || !team[pos].active)) key = "switch:" + pos;
+            } else {
+              const tera = c.endsWith("-tera"), mid = tera ? c.slice(0, -5) : c;
+              const pos = moves.findIndex((m) => id2(m.id || m.move) === id2(mid) && !m.disabled);
+              if (pos >= 0 && (!tera || canTera)) key = "move:" + pos + ":" + tera;
+            }
+            if (key) score.set(key, (score.get(key) || 0) + (o.v | 0) / total / ok.length);
+          }
+        }
+        const sum = [...score.values()].reduce((a, v) => a + v, 0) || 1;
+        const list = [...score.entries()].map(([k, v]) => {
+          const [type, pos, tera] = k.split(":");
+          return { type, pos: +pos, tera: tera === "true", score: v / sum };
+        }).sort((a, b) => b.score - a.score);
+        return { choices: list, policy: "visits", engine: "Search", preview: preview2, iterations, samples: ok.length };
+      }
+      module.exports = { states, choices: choices2, mon, side, field, fromUsage, rng };
+    }
+  });
+
   // settings.js
   var require_settings = __commonJS({
     "settings.js"(exports, module) {
@@ -26807,6 +27128,10 @@
         showCalc: true,
         ranks: 3,
         showEval: true,
+        // The built-in search for OU, UU and RU
+        search: true,
+        searchFormats: { gen9ou: true, gen9uu: true, gen9ru: true },
+        searchMs: 2e3,
         // Play
         format: "gen9randombattle",
         mode: "ladder",
@@ -26842,14 +27167,16 @@
         glow: true,
         // Overlay on the battle itself
         overlay: true,
-        overlayOpacity: 96,
-        overlayScale: 100,
-        ov: { damage: true, pick: true, ranks: true, foe: true, speed: true, threat: true, switches: true },
+        overlayOpacity: 80,
+        overlayScale: 90,
+        overlayTurnOnly: true,
+        hud: { damage: true, pick: true, ranks: false, foe: false, speed: false, threat: false, switches: false },
         // Controls
         hotkeys: true,
         toggleKey: true,
         overlayKey: true,
         // Remembered state
+        v: 2,
         botName: "",
         pos: null,
         collapsed: false,
@@ -26866,10 +27193,11 @@
         opacity: [60, 100],
         particleDensity: [5, 100],
         particleSpeed: [5, 100],
-        overlayOpacity: [40, 100],
-        overlayScale: [80, 140]
+        overlayOpacity: [30, 100],
+        overlayScale: [70, 130],
+        searchMs: [300, 8e3]
       };
-      var NESTED = ["sections", "ov"];
+      var NESTED = ["sections", "hud", "searchFormats"];
       var clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, Math.round(v)));
       var clean = (v, n = 64) => String(v).replace(/[\u0000-\u001f<>]/g, "").slice(0, n);
       function sanitize(raw) {
@@ -26907,7 +27235,15 @@
         const ls = store();
         try {
           const raw = ls?.getItem(KEY);
-          if (raw) return sanitize(JSON.parse(raw));
+          if (raw) {
+            const o = JSON.parse(raw);
+            if (o && (o.v || 1) < 2) {
+              delete o.overlayOpacity;
+              delete o.overlayScale;
+              o.v = 2;
+            }
+            return sanitize(o);
+          }
           for (const k of LEGACY) {
             const old = ls?.getItem(k);
             if (old) {
@@ -27256,25 +27592,17 @@
       var { esc: esc2 } = V2;
       var css2 = `
 :host{all:initial;position:fixed;inset:0;z-index:9998;pointer-events:none;color-scheme:dark;
- --a1:#ff7a1a;--a2:#ffc15e;--good:#4be3a0;--mid:#ffc857;--bad:#ff6b7a;--op:.96;--sc:1;
- font:12px/1.3 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-feature-settings:"tnum" 1}
+ --a1:#ff7a1a;--a2:#ffc15e;--op:.8;--sc:.9;
+ font:600 10.5px/1 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-feature-settings:"tnum" 1}
 .it{position:fixed;opacity:var(--op);transform-origin:top left;transform:scale(var(--sc));transition:opacity .2s}
 :host([nomotion]) .it{transition:none}
-.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:99px;font-weight:750;font-size:11px;white-space:nowrap;
- color:#fff;background:rgba(10,10,16,.88);border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 14px rgba(0,0,0,.45);backdrop-filter:blur(6px)}
-.pill.ko{background:linear-gradient(135deg,#17b877,#3ee6a2);color:#04140d;border-color:transparent}
-.pill.roll{background:linear-gradient(135deg,#e7a21b,#ffd15e);color:#1f1300;border-color:transparent}
-.pill.bad{background:linear-gradient(135deg,#d93a55,#ff7a85);border-color:transparent}
-.rank{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:7px;font-weight:800;font-size:11px;color:#140800;
- background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 0 12px -2px var(--a1)}
-.rank.r2,.rank.r3{background:rgba(10,10,16,.9);color:#fff;border:1px solid color-mix(in srgb,var(--a1) 60%,transparent);box-shadow:none}
-.glow{border-radius:8px;border:2px solid var(--a1);box-shadow:0 0 0 3px color-mix(in srgb,var(--a1) 35%,transparent),0 0 22px 2px var(--a1);animation:breathe 2.4s ease-in-out infinite}
-@keyframes breathe{50%{box-shadow:0 0 0 2px color-mix(in srgb,var(--a1) 25%,transparent),0 0 12px 0 var(--a1)}}
-:host([nomotion]) .glow{animation:none}
-.card{min-width:150px;max-width:230px;padding:7px 9px;border-radius:10px;color:#f2f2f7;background:rgba(9,8,14,.88);
- border:1px solid color-mix(in srgb,var(--a1) 40%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(8px)}
-.card b{color:#fff}.card small{display:block;color:#b9b4c6;font-size:10.5px;margin-top:2px}
-.card .t{font-size:9.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--a2)}
+.pill{display:inline-flex;align-items:center;gap:3px;padding:2px 5px;border-radius:4px;white-space:nowrap;color:#e9e6ef;background:rgba(14,12,18,.66)}
+.pill.ko{color:#6cf0b0}.pill.roll{color:#ffd27a}.pill.bad{color:#ff9a9a}
+.pill i{font-style:normal;opacity:.6;font-weight:700}
+.pills{display:flex;gap:4px}
+.rank{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;font-size:9px;font-weight:800;color:#140800;background:var(--a1)}
+.rank.r2,.rank.r3{color:#e9e6ef;background:rgba(14,12,18,.66)}
+.mark{width:100%;height:100%;border-radius:2px;background:var(--a1);box-shadow:0 0 6px var(--a1)}
 `;
       function create() {
         const host2 = document.createElement("div");
@@ -27304,20 +27632,20 @@
           if (s[2]) el.style.width = Math.round(s[2]) + "px";
           if (s[3]) el.style.height = Math.round(s[3]) + "px";
         }
-        const topRight = (r, el) => [r.right - (el.offsetWidth || 50) + 6, r.top - 10];
-        const bottomLeft = (r) => [r.left - 6, r.bottom - 12];
-        const below = (r) => [r.left, r.bottom + 6];
-        const around = (r) => [r.left - 3, r.top - 3, r.width + 6, r.height + 6];
+        const topRight = (r, el) => [r.right - (el.offsetWidth || 40) * (+host2.style.getPropertyValue("--sc") || 0.9) - 3, r.top + 3];
+        const topLeft = (r) => [r.left + 3, r.top + 3];
+        const below = (r) => [r.left, r.bottom + 3];
+        const underline = (r) => [r.left + 8, r.bottom - 4, Math.max(8, r.width - 16), 2];
         function update(st) {
           for (const el of items.values()) el.dataset.seen = "";
           const s = st?.settings;
-          if (s && s.overlay && st.el?.isConnected) {
+          if (s && s.overlay && st.el?.isConnected && (!s.overlayTurnOnly || st.opts?.length)) {
             host2.style.setProperty("--op", String(s.overlayOpacity / 100));
             host2.style.setProperty("--sc", String(s.overlayScale / 100));
             host2.style.setProperty("--a1", st.accent[0]);
             host2.style.setProperty("--a2", st.accent[1]);
             host2.toggleAttribute("nomotion", !s.motion);
-            const { x, a, opts = [], pick, ranked, switchInfo: switchInfo2 } = st, ov2 = s.ov;
+            const { x, a, opts = [], pick, ranked, switchInfo: switchInfo2 } = st, ov2 = s.hud;
             for (const o of opts) {
               const r = o.b?.getBoundingClientRect?.();
               if (!r) continue;
@@ -27326,37 +27654,37 @@
                 const d = a.attacks[o.pos]?.[1], rr = V2.range(d);
                 if (d && d !== "Status") {
                   const cls = rr && rr[0] >= x.foe.hp && x.foe.hp > 0 ? "ko" : rr && rr[1] >= x.foe.hp && x.foe.hp > 0 ? "roll" : "";
-                  place2("dmg" + k, '<span class="pill ' + cls + '">' + (cls === "ko" ? "KO " : "") + esc2(d) + "</span>", r, topRight);
+                  place2("dmg" + k, '<span class="pill ' + cls + '">' + (cls === "ko" ? "<i>KO</i>" : "") + esc2(d) + "</span>", r, topRight);
                 }
               }
               if (o.type === "switch" && ov2.switches && switchInfo2?.[o.pos]) {
                 const w = switchInfo2[o.pos];
-                place2("sw" + k, '<span class="pill ' + (w.hit >= w.hp ? "bad" : w.hit >= w.hp * 0.5 ? "roll" : "") + '" title="Estimated damage on entry">' + (w.hit >= w.hp ? "Falls to " : "Takes ~") + Math.round(w.hit) + "%</span>", r, topRight);
+                place2("sw" + k, '<span class="pill ' + (w.hit >= w.hp ? "bad" : w.hit >= w.hp * 0.5 ? "roll" : "") + '" title="Estimated damage from their strongest hit">' + Math.round(w.hit) + "%<i>in</i></span>", r, topRight);
               }
               if (ov2.ranks && ranked?.length) {
                 const i = ranked.findIndex((c) => !c.blocked && !c.tera && c.type === o.type && c.pos === o.pos);
-                if (i >= 0 && i < 3) place2("rk" + k, '<span class="rank r' + (i + 1) + '" title="Gladion rank">' + (i + 1) + (i === 0 ? " \xB7 " + Math.round(100 * ranked[i].prob) + "%" : "") + "</span>", r, bottomLeft);
+                if (i >= 0 && i < 3) place2("rk" + k, '<span class="rank r' + (i + 1) + '" title="Gladion rank">' + (i + 1) + "</span>", r, topLeft);
               }
-              if (ov2.pick && pick && pick.type === o.type && pick.pos === o.pos) place2("pick", '<div class="glow" style="width:100%;height:100%"></div>', r, around);
+              if (ov2.pick && pick && pick.type === o.type && pick.pos === o.pos) place2("pick", '<div class="mark"></div>', r, underline);
             }
             const foeBar = st.el.querySelector(".statbar.lstatbar"), myBar = st.el.querySelector(".statbar.rstatbar");
             if (ov2.foe && a && foeBar) {
               const role = a.roles[0];
               const bits = [x.foe.item, x.foe.ability].filter(Boolean).join(" \xB7 ");
-              place2("foe", '<div class="card"><div class="t">Foe read</div><b>' + esc2(role ? role.role + " \xB7 " + role.pct + "%" : "Unknown set") + "</b>" + (bits ? "<small>" + esc2(bits) + "</small>" : "") + "<small>" + esc2(x.foe.moves.length ? x.foe.moves.length + " moves seen" : "No moves seen yet") + "</small></div>", foeBar.getBoundingClientRect(), below);
+              place2("foe", '<span class="pill" title="' + esc2(bits) + '">' + esc2(role ? role.role + " " + role.pct + "%" : "Set unknown") + "</span>", foeBar.getBoundingClientRect(), below);
             }
             if (myBar && a && (ov2.speed || ov2.threat)) {
               let h = "";
               if (ov2.speed) {
                 const tr = x.field?.includes("trickroom"), lo = Math.min(...a.speeds), hi = Math.max(...a.speeds);
-                const v = (tr ? a.mine < lo : a.mine > hi) ? ["Faster", "ko"] : (tr ? a.mine > hi : a.mine < lo) ? ["Slower", "bad"] : ["Speed tie range", "roll"];
-                h += '<span class="pill ' + v[1] + '">' + v[0] + " \xB7 " + a.mine + " vs " + (lo === hi ? lo : lo + "\u2013" + hi) + "</span> ";
+                const v = (tr ? a.mine < lo : a.mine > hi) ? ["Faster", "ko"] : (tr ? a.mine > hi : a.mine < lo) ? ["Slower", "bad"] : ["Speed tie", "roll"];
+                h += '<span class="pill ' + v[1] + '" title="' + a.mine + " vs " + (lo === hi ? lo : lo + "\u2013" + hi) + '">' + v[0] + "</span>";
               }
               if (ov2.threat) {
                 const t = [...a.incoming].filter(([, d]) => V2.range(d)).sort((p, q) => V2.range(q[1])[1] - V2.range(p[1])[1])[0];
-                if (t) h += '<span class="pill ' + (V2.range(t[1])[0] >= x.me.hp ? "bad" : V2.range(t[1])[1] >= x.me.hp ? "roll" : "") + '">' + (x.foe.moves.includes(t[0]) ? "\u25CF " : "") + esc2(t[0]) + " " + esc2(t[1]) + "</span>";
+                if (t) h += '<span class="pill ' + (V2.range(t[1])[0] >= x.me.hp ? "bad" : V2.range(t[1])[1] >= x.me.hp ? "roll" : "") + '">' + esc2(t[0]) + " <i>" + esc2(t[1]) + "</i></span>";
               }
-              if (h) place2("mine", h, myBar.getBoundingClientRect(), below);
+              if (h) place2("mine", '<div class="pills">' + h + "</div>", myBar.getBoundingClientRect(), below);
             }
           }
           for (const [k, el] of items) if (!el.dataset.seen) {
@@ -27569,6 +27897,7 @@ button.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg3
 button.btn.ghost:hover{color:var(--fg);border-color:var(--line2)}
 .seg button:disabled{opacity:.45;cursor:not-allowed}
 .search{margin-bottom:2px}
+.sub{margin:12px 0 2px;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--a2)}
 .note{display:block;margin-top:6px;line-height:1.4}
 .credits{text-align:center;display:block;line-height:1.5}
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:6px}
@@ -27657,6 +27986,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   var { Session, roomFor, finished } = require_session();
   var { rankLeads } = require_leads();
   var { convert } = require_smogon();
+  var native = require_native();
   var settings = require_settings();
   var particles = require_particles();
   var overlay = require_overlay();
@@ -27664,11 +27994,19 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   var css = require_style();
   var { esc } = V;
   var S = () => settings.get();
-  var VERSION = "4.0";
+  var VERSION = "5.0";
   var NAME = "MoveMaster";
   var FORMATS = settings.FORMATS;
   var isRandom = (f = S().format) => !!FORMATS[f]?.random;
   var fmtLabel = (f = S().format) => "Gen 9 " + (FORMATS[f]?.label || f);
+  var engineFor = (s = S()) => isRandom(s.format) ? s.neural ? "gladion" : null : s.search && s.searchFormats[s.format] ? "search" : null;
+  var ENGINE = { gladion: { name: "Gladion 1.1", short: "Gladion", start: "Start Gladion.cmd" }, search: { name: "MoveMaster search", short: "Search", start: "Reload the extension" } };
+  var waitFor = (e, s = S()) => e === "search" ? s.searchMs + 2500 : s.timeout;
+  var SAMPLES = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+  function searchPacket(room, s, preview2 = false) {
+    const st = native.states(room, { book: bookFor(s.format), usage: usageFor(s.format), n: SAMPLES, preview: preview2 });
+    return st?.length ? { states: st, ms: s.searchMs } : null;
+  }
   var serial = 0;
   var host = document.createElement("div");
   host.id = "movemaster";
@@ -27693,14 +28031,14 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   var accents = Object.entries(settings.ACCENTS).map(([k, [a, b]]) => '<button type="button" class="swatch" data-accent="' + k + '" title="' + k[0].toUpperCase() + k.slice(1) + '" style="--s1:' + a + ";--s2:" + b + '"></button>').join("") + '<label class="swatch custom" data-accent="custom" title="Custom colour"><input type="color" id="customAccent"></label>';
   var themeTiles = Object.entries(settings.THEMES).map(([k, t]) => '<button type="button" class="theme-tile" data-theme="' + k + '"><i class="th-' + k + '"></i><span>' + t.label + "</span></button>").join("");
   var PSTYLES = [["auto", "Theme default"], ["embers", "Embers"], ["motes", "Stardust"], ["wisps", "Wisps"], ["petals", "Petals"], ["bubbles", "Bubbles"], ["sparks", "Sparks"], ["fireflies", "Fireflies"]];
-  root.innerHTML = "<style>" + css + '</style><div class="panel"><canvas class="fx" id="fx" aria-hidden="true"></canvas><div class="grip" id="grip" title="Drag to resize"></div><header id="drag"><div class="logo">' + svg.logo + '</div><div class="brand"><b>Move<span>Master</span></b><small id="turn">' + fmtLabel() + '</small></div><div class="gl" id="gl" data-s="checking" title="Gladion engine status. Click to check again."><i></i><span id="glText">Gladion</span></div><button class="icon-btn" id="ovBtn" aria-label="Battle overlay" title="Battle overlay (Alt+O)">' + svg.eye + '</button><button class="icon-btn" id="gear" aria-label="Settings" title="Settings">' + svg.gear + '</button><button class="icon-btn" id="min" aria-label="Collapse" title="Collapse (Alt+T)">' + svg.min + '</button></header><nav role="tablist">' + [["battle", "Battle"], ["bot", "Play"], ["dex", "Dex"], ["log", "Log"], ["settings", "Settings"]].map(([k, t]) => '<button role="tab" data-tab="' + k + '">' + t + (k === "log" ? '<span class="count" id="logCount">0</span>' : "") + "</button>").join("") + '</nav><main><section class="tab" data-tab="battle"><div id="rec"></div><div id="live" class="stack"></div></section><section class="tab" data-tab="bot"><div class="card"><h3>Format</h3><div class="seg" data-seg="format">' + Object.entries(FORMATS).map(([k, f]) => '<button type="button" data-v="' + k + '">' + (f.random ? "Randoms" : f.label) + "</button>").join("") + '</div><small id="formatNote" class="note"></small><div id="teamRow">' + text("teamName", "Team", "The Teambuilder team to use. Blank uses the first team saved for this format.", "First matching team") + seg("lead", "Lead at Team Preview", "", [["auto", "Best matchup"], ["first", "First slot"]]) + '</div></div><div class="card"><h3><span><span class="live-dot" id="botDot" hidden></span>Automated play</span><button class="btn danger" id="stop">Stop</button></h3><div class="stat-grid"><div class="stat"><b id="stDone">0</b><small>Completed</small></div><div class="stat"><b id="stLive">0</b><small>Active</small></div><div class="stat"><b id="stLimit">\u221E</b><small>Limit</small></div></div><p id="progress"></p><div class="field col"><div><span>How games start</span></div><div class="seg" data-seg="mode"><button type="button" data-v="ladder">Ladder search</button><button type="button" data-v="accept">Accept challenges</button><button type="button" data-v="challenge">Challenge a player</button></div></div><div data-mode="challenge">' + text("challengeName", "Player to challenge", "Sends one challenge per game, in the format above. Stops if they decline.", "Showdown username") + '</div><div data-mode="accept">' + text("acceptFrom", "Only accept from", "Optional. Usernames separated by commas. Blank accepts anyone challenging in the format above.", "Anyone") + '</div><div class="field"><div><span>Automated mode</span><small>Plays the visible battle and starts more games. Esc stops it.</small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div><div class="field"><div><span>Game limit</span><small>Blank runs until you stop it. Counts active games.</small></div><input id="limit" class="short" type="text" inputmode="numeric" placeholder="Unlimited"></div><div class="field"><div><span>Concurrent games</span><small>The panel switches rooms to play each one.</small></div><input id="width" class="short" type="number" min="1" step="1" value="1"></div></div><div class="card"><details id="account"><summary>Registered bot account</summary><p>Use a Showdown-registered bot account only. Request one with /ht \u2192 Something else \u2192 I want to register my bot.</p><div class="field col"><div><span>Bot username</span><small>Must match the account you are logged in as.</small></div><input type="text" id="name" placeholder="Registered bot username" autocomplete="off" spellcheck="false"></div><div class="field"><div><span>I confirm this bot is registered</span><small>Checked against your local username, not the server registry.</small></div><label class="sw"><input type="checkbox" id="ok"><i></i></label></div></details></div><div class="callout info">Stop does not undo a submitted turn, an accepted challenge or a pending search. Cancel those in Showdown itself.</div></section><section class="tab" data-tab="dex"><div class="card"><h3><span id="dexTitle">Random Battle sets</span><span class="pctpill" id="dexCount"></span></h3><input id="find" type="text" placeholder="Search Pok\xE9mon\u2026" spellcheck="false" autocomplete="off"><div id="results" class="res"></div></div></section><section class="tab" data-tab="log"><div class="card"><h3>Decision log<span class="btns"><button class="btn" id="clearLog">Clear</button><button class="btn primary" id="export" title="Download the log as JSON">Save</button></span></h3><div id="history" class="log"></div></div><div class="callout info">Up to 300 turns are kept until the page reloads. Save them before you close Showdown.</div></section><section class="tab" data-tab="settings"><input type="text" id="setFind" class="search" placeholder="Search settings\u2026" spellcheck="false" autocomplete="off">' + card(
-    'Gladion engine<button class="btn ghost" id="ping">Test</button>',
-    '<small id="pingInfo" class="note">Gladion runs on this computer at 127.0.0.1:18741. It plays Random Battle only.</small>' + toggle("neural", "Use Gladion 1.1", "Neural policy ranks every legal action in Random Battle. Off uses the calculator only.", "neural") + toggle("tera", "Allow model Tera", "Lets Gladion pick Terastallize plays.", "tera") + toggle("backup", "Calculator if offline", "In automated mode, plays the calculator pick when Gladion is unavailable.", "backup") + slider("timeout", "Response timeout", "How long to wait for Gladion before falling back.", [800, 6e3, 100], "ms") + slider("minConfidence", "Minimum confidence", "Below this, the calculator pick is used instead. Off always trusts Gladion.", [0, 90, 5], "%") + slider("ranks", "Ranked actions shown", "", [1, 6, 1], "") + toggle("showCalc", "Compare with calculator", "Shows whether the calculator agrees with Gladion.") + toggle("showEval", "Show position eval", "Gladion's value head: expected outcome, not a win chance."),
-    "neural,tera,backup,timeout,minConfidence,ranks,showCalc,showEval"
+  root.innerHTML = "<style>" + css + '</style><div class="panel"><canvas class="fx" id="fx" aria-hidden="true"></canvas><div class="grip" id="grip" title="Drag to resize"></div><header id="drag"><div class="logo">' + svg.logo + '</div><div class="brand"><b>Move<span>Master</span></b><small id="turn">' + fmtLabel() + '</small></div><div class="gl" id="gl" data-s="checking" title="Gladion engine status. Click to check again."><i></i><span id="glText">Gladion</span></div><button class="icon-btn" id="ovBtn" aria-label="Battle overlay" title="Battle overlay (Alt+O)">' + svg.eye + '</button><button class="icon-btn" id="gear" aria-label="Settings" title="Settings">' + svg.gear + '</button><button class="icon-btn" id="min" aria-label="Collapse" title="Collapse (Alt+T)">' + svg.min + '</button></header><nav role="tablist">' + [["battle", "Battle"], ["bot", "Play"], ["dex", "Dex"], ["log", "Log"], ["settings", "Settings"]].map(([k, t]) => '<button role="tab" data-tab="' + k + '">' + t + (k === "log" ? '<span class="count" id="logCount">0</span>' : "") + "</button>").join("") + '</nav><main><section class="tab" data-tab="battle"><div id="rec"></div><div id="live" class="stack"></div></section><section class="tab" data-tab="bot"><div class="card"><h3>Format</h3><div class="seg" data-seg="format">' + Object.entries(FORMATS).map(([k, f]) => '<button type="button" data-v="' + k + '">' + (f.random ? "Randoms" : f.label) + "</button>").join("") + '</div><small id="formatNote" class="note"></small><div id="teamRow"><div class="field col"><div><span>Search plays in</span><small>Formats left off use the calculator.</small></div>' + checks("searchFormats", [["gen9ou", "OU"], ["gen9uu", "UU"], ["gen9ru", "RU"]]) + "</div>" + text("teamName", "Team", "The Teambuilder team to use. Blank uses the first team saved for this format.", "First matching team") + seg("lead", "Lead at Team Preview", "", [["auto", "Best matchup"], ["first", "First slot"]]) + '</div></div><div class="card"><h3><span><span class="live-dot" id="botDot" hidden></span>Automated play</span><button class="btn danger" id="stop">Stop</button></h3><div class="stat-grid"><div class="stat"><b id="stDone">0</b><small>Completed</small></div><div class="stat"><b id="stLive">0</b><small>Active</small></div><div class="stat"><b id="stLimit">\u221E</b><small>Limit</small></div></div><p id="progress"></p><div class="field col"><div><span>How games start</span></div><div class="seg" data-seg="mode"><button type="button" data-v="ladder">Ladder search</button><button type="button" data-v="accept">Accept challenges</button><button type="button" data-v="challenge">Challenge a player</button></div></div><div data-mode="challenge">' + text("challengeName", "Player to challenge", "Sends one challenge per game, in the format above. Stops if they decline.", "Showdown username") + '</div><div data-mode="accept">' + text("acceptFrom", "Only accept from", "Optional. Usernames separated by commas. Blank accepts anyone challenging in the format above.", "Anyone") + '</div><div class="field"><div><span>Automated mode</span><small>Plays the visible battle and starts more games. Esc stops it.</small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div><div class="field"><div><span>Game limit</span><small>Blank runs until you stop it. Counts active games.</small></div><input id="limit" class="short" type="text" inputmode="numeric" placeholder="Unlimited"></div><div class="field"><div><span>Concurrent games</span><small>The panel switches rooms to play each one.</small></div><input id="width" class="short" type="number" min="1" step="1" value="1"></div></div><div class="card"><details id="account"><summary>Registered bot account</summary><p>Use a Showdown-registered bot account only. Request one with /ht \u2192 Something else \u2192 I want to register my bot.</p><div class="field col"><div><span>Bot username</span><small>Must match the account you are logged in as.</small></div><input type="text" id="name" placeholder="Registered bot username" autocomplete="off" spellcheck="false"></div><div class="field"><div><span>I confirm this bot is registered</span><small>Checked against your local username, not the server registry.</small></div><label class="sw"><input type="checkbox" id="ok"><i></i></label></div></details></div><div class="callout info">Stop does not undo a submitted turn, an accepted challenge or a pending search. Cancel those in Showdown itself.</div></section><section class="tab" data-tab="dex"><div class="card"><h3><span id="dexTitle">Random Battle sets</span><span class="pctpill" id="dexCount"></span></h3><input id="find" type="text" placeholder="Search Pok\xE9mon\u2026" spellcheck="false" autocomplete="off"><div id="results" class="res"></div></div></section><section class="tab" data-tab="log"><div class="card"><h3>Decision log<span class="btns"><button class="btn" id="clearLog">Clear</button><button class="btn primary" id="export" title="Download the log as JSON">Save</button></span></h3><div id="history" class="log"></div></div><div class="callout info">Up to 300 turns are kept until the page reloads. Save them before you close Showdown.</div></section><section class="tab" data-tab="settings"><input type="text" id="setFind" class="search" placeholder="Search settings\u2026" spellcheck="false" autocomplete="off">' + card(
+    'Engines<button class="btn ghost" id="ping">Test</button>',
+    '<small id="pingInfo" class="note">Both engines run only on this computer. The search is built in. Gladion needs Start Gladion.cmd.</small><div class="sub">Search \xB7 OU, UU, RU</div>' + toggle("search", "Use the search", "Built in, nothing to install. Simulates thousands of turns with pmariglia's poke-engine, guessing foe sets from Smogon usage stats. Off uses the calculator.") + '<div class="field col"><div><span>Formats</span><small>Each tier uses its own usage stats.</small></div>' + checks("searchFormats", [["gen9ou", "OU"], ["gen9uu", "UU"], ["gen9ru", "RU"]]) + "</div>" + slider("searchMs", "Search time", "Longer searches play better. It runs on up to " + SAMPLES + " CPU cores at once. Showdown gives about 10 seconds a turn on top of your bank.", [300, 8e3, 100], "ms") + '<div class="sub">Gladion \xB7 Random Battle</div>' + toggle("neural", "Use Gladion 1.1", "Neural policy ranks every legal action in Random Battle. Off uses the calculator only.", "neural") + toggle("tera", "Allow model Tera", "Lets Gladion pick Terastallize plays.", "tera") + toggle("backup", "Calculator if offline", "In automated mode, plays the calculator pick when the engine is unavailable.", "backup") + slider("timeout", "Response timeout", "How long to wait for Gladion before falling back.", [800, 6e3, 100], "ms") + slider("minConfidence", "Minimum confidence", "For both engines. Below this, the calculator pick is used instead. Off always trusts the engine.", [0, 90, 5], "%") + slider("ranks", "Ranked actions shown", "", [1, 6, 1], "") + toggle("showCalc", "Compare with calculator", "Shows whether the calculator agrees with the engine.") + toggle("showEval", "Show position eval", "Gladion's value head: expected outcome, not a win chance."),
+    "search,searchFormats,searchMs,neural,tera,backup,timeout,minConfidence,ranks,showCalc,showEval"
   ) + card(
     "Battle overlay",
-    toggle("overlay", "Show on the battle", "Draws MoveMaster's read onto Showdown's battle screen. Alt+O toggles it.") + checks("ov", [["damage", "Damage on moves"], ["pick", "Glow on the pick"], ["ranks", "Gladion ranks"], ["switches", "Switch-in damage"], ["foe", "Foe set read"], ["speed", "Speed check"], ["threat", "Top threat"]]) + slider("overlayOpacity", "Overlay opacity", "", [40, 100, 1], "%") + slider("overlayScale", "Overlay size", "", [80, 140, 5], "%"),
-    "overlay,ov,overlayOpacity,overlayScale"
+    toggle("overlay", "Show on the battle", "Small marks on Showdown's own buttons. Alt+O toggles them.") + toggle("overlayTurnOnly", "Only while you choose", "Hides the marks while the turn plays out.") + checks("hud", [["damage", "Damage on moves"], ["pick", "Line under the pick"], ["ranks", "Engine ranks"], ["switches", "Switch-in damage"], ["foe", "Foe set"], ["speed", "Speed check"], ["threat", "Top threat"]]) + slider("overlayOpacity", "Overlay opacity", "", [30, 100, 1], "%") + slider("overlayScale", "Overlay size", "", [70, 130, 5], "%"),
+    "overlay,overlayTurnOnly,hud,overlayOpacity,overlayScale"
   ) + card(
     "Theme",
     '<div class="themes" id="themes">' + themeTiles + '</div><div class="field col"><div><span>Accent</span></div><div class="swatches" id="swatches">' + accents + "</div></div>" + toggle("linkAccent", "Accent follows theme", "Picking a theme also picks its matching accent."),
@@ -27713,7 +28051,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     "Panel",
     seg("density", "Density", "", [["cozy", "Cozy"], ["compact", "Compact"]]) + seg("dock", "Snap to side", "", [["right", "Right"], ["left", "Left"]]) + slider("width", "Panel width", "You can also drag the panel's inner edge.", [300, 560, 4], "px") + slider("scale", "Scale", "", [80, 130, 5], "%") + slider("opacity", "Opacity", "", [60, 100, 1], "%") + toggle("blur", "Frosted glass", "Blurs the battle behind the panel.") + toggle("motion", "Animations", "Bars, cards and particles move.") + toggle("sprites", "Pok\xE9mon icons", "Uses Showdown's own icon sheet.") + toggle("autoHide", "Collapse outside battles", "Opens again when a battle starts."),
     "density,dock,width,scale,opacity,blur,motion,sprites,autoHide"
-  ) + card("Battle view sections", checks("sections", [["moves", "Your moves"], ["threats", "Opponent threats"], ["sets", "Likely sets"], ["field", "Field and hazards"], ["teams", "Team overview"]]), "sections") + card("Automation", slider("thinkMs", "Think time", "Minimum wait before submitting a choice.", [300, 6e3, 50], "ms") + slider("jitter", "Random extra delay", "Adds up to this much on top, so turns feel less mechanical.", [0, 4e3, 50], "ms"), "thinkMs,jitter") + card("Controls", toggle("hotkeys", "Alt + 1\u20134 picks a move", "Works outside chat and text boxes.") + toggle("toggleKey", "Alt + T collapses the panel", "") + toggle("overlayKey", "Alt + O toggles the overlay", "") + "<small>Escape always stops automated play.</small>", "hotkeys,toggleKey,overlayKey") + '<div class="card"><h3>Your settings</h3><div class="btns grid2"><button class="btn" id="exportSettings">Export</button><button class="btn" id="importSettings">Import</button><button class="btn" id="resetPos">Reset position</button><button class="btn danger" id="resetAll">Reset all</button></div><input type="file" id="importFile" accept="application/json,.json" hidden></div><small class="credits">' + NAME + " " + VERSION + " \xB7 Gladion v1.1 by Panure and SlimSeb \xB7 Calculations by @smogon/calc \xB7 OU, UU and RU sets from Smogon via data.pkmn.cc</small></section></main><footer>" + svg.bolt + '<span id="info" role="status"></span><span id="engine">Waiting for a turn</span></footer></div>';
+  ) + card("Battle view sections", checks("sections", [["moves", "Your moves"], ["threats", "Opponent threats"], ["sets", "Likely sets"], ["field", "Field and hazards"], ["teams", "Team overview"]]), "sections") + card("Automation", slider("thinkMs", "Think time", "Minimum wait before submitting a choice.", [300, 6e3, 50], "ms") + slider("jitter", "Random extra delay", "Adds up to this much on top, so turns feel less mechanical.", [0, 4e3, 50], "ms"), "thinkMs,jitter") + card("Controls", toggle("hotkeys", "Alt + 1\u20134 picks a move", "Works outside chat and text boxes.") + toggle("toggleKey", "Alt + T collapses the panel", "") + toggle("overlayKey", "Alt + O toggles the overlay", "") + "<small>Escape always stops automated play.</small>", "hotkeys,toggleKey,overlayKey") + '<div class="card"><h3>Your settings</h3><div class="btns grid2"><button class="btn" id="exportSettings">Export</button><button class="btn" id="importSettings">Import</button><button class="btn" id="resetPos">Reset position</button><button class="btn danger" id="resetAll">Reset all</button></div><input type="file" id="importFile" accept="application/json,.json" hidden></div><small class="credits">' + NAME + " " + VERSION + " \xB7 Gladion v1.1 by Panure and SlimSeb \xB7 poke-engine by pmariglia \xB7 Calculations by @smogon/calc \xB7 OU, UU and RU sets from Smogon via data.pkmn.cc</small></section></main><footer>" + svg.bolt + '<span id="info" role="status"></span><span id="engine">Waiting for a turn</span></footer></div>';
   var $ = (s) => root.querySelector(s);
   var $$ = (s) => [...root.querySelectorAll(s)];
   var info = (t) => {
@@ -27747,7 +28085,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     for (const b of $$("[data-theme]")) b.setAttribute("aria-pressed", String(s.theme === b.dataset.theme));
     for (const el of $$("[data-mode]")) el.hidden = el.dataset.mode !== s.mode;
     $("#teamRow").hidden = isRandom(s.format);
-    $("#formatNote").textContent = isRandom(s.format) ? "Gladion and the Random Battle set list. Laddering uses the format picked on Home." : "Calculator with Smogon's " + FORMATS[s.format].label + " sets. Gladion only knows Random Battle, so it sits this format out. You need " + ({ OU: "an", UU: "a", RU: "an" }[FORMATS[s.format].label] || "a") + " " + FORMATS[s.format].label + " team in the Teambuilder.";
+    $("#formatNote").textContent = isRandom(s.format) ? (s.neural ? "Gladion" : "The calculator") + " with the Random Battle set list. Laddering uses the format picked on Home." : (engineFor(s) === "search" ? "The built-in search plays each turn, guessing foe sets from " + FORMATS[s.format].label + " usage stats." : "Calculator with Smogon's " + FORMATS[s.format].label + " sets.") + " You need " + ({ OU: "an", UU: "a", RU: "an" }[FORMATS[s.format].label] || "a") + " " + FORMATS[s.format].label + " team in the Teambuilder.";
     $("#customAccent").value = s.customAccent || settings.accent(s)[0];
     $("#ovBtn").classList.toggle("on", s.overlay);
     const lock2 = !!session;
@@ -27963,50 +28301,58 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     tab("settings");
     info("Settings reset to defaults.");
   };
-  var gl = { state: "checking", ms: null, detail: "", checked: -Infinity };
+  var gls = { gladion: { state: "checking", ms: null, detail: "", checked: -Infinity }, search: { state: "checking", ms: null, detail: "", checked: -Infinity } };
+  var G = (e = engineFor() || "gladion") => gls[e];
+  var fmtMs = (ms) => ms >= 1e3 ? (ms / 1e3).toFixed(1) + " s" : Math.round(ms) + " ms";
   function glPaint() {
-    const el = $("#gl"), s = S();
-    const state = !isRandom(s.format) ? "calc" : !s.neural ? "off" : cache?.pending ? "thinking" : gl.state;
+    const el = $("#gl"), s = S(), e = engineFor(s), g = G();
+    const state = !e ? "off" : cache?.pending ? "thinking" : g.state;
     el.dataset.s = state;
-    $("#glText").textContent = state === "calc" ? FORMATS[s.format].label : state === "off" ? "Calc" : state === "thinking" ? "Thinking" : state === "online" ? gl.ms != null ? Math.round(gl.ms) + " ms" : "Online" : state === "offline" ? "Offline" : "Checking";
-    el.title = state === "calc" ? "Gladion plays Random Battle only. This format uses the calculator with Smogon sets." : state === "off" ? "Gladion is off. Turn it on in Settings." : gl.detail || "Gladion engine status. Click to check again.";
+    const short = e ? ENGINE[e].short : isRandom(s.format) ? "Calc" : FORMATS[s.format].label + " calc";
+    $("#glText").textContent = state === "off" ? short : state === "thinking" ? e === "search" ? "Searching" : "Thinking" : state === "online" ? g.ms != null ? fmtMs(g.ms) : short : state === "offline" ? short + " offline" : "Checking";
+    el.title = state === "off" ? isRandom(s.format) ? "Gladion is off. Turn it on in Settings." : "The search is off for " + FORMATS[s.format].label + ". Turn it on in the Play tab or Settings." : g.detail || ENGINE[e].name + " status. Click to check again.";
   }
-  function glSet(state, detail, ms) {
-    gl.state = state;
-    if (detail !== void 0) gl.detail = detail;
-    if (ms !== void 0) gl.ms = ms;
+  function glSet(state, detail, ms, e) {
+    const g = G(e);
+    g.state = state;
+    if (detail !== void 0) g.detail = detail;
+    if (ms !== void 0) g.ms = ms;
     glPaint();
   }
   var healthToken = 0;
+  var healthEngine = "gladion";
   function health() {
-    gl.checked = Date.now();
-    if (gl.state !== "online") glSet("checking");
-    window.postMessage({ kind: "movemaster.health", token: ++healthToken }, location.origin);
+    const e = engineFor() || "gladion";
+    G(e).checked = Date.now();
+    healthEngine = e;
+    if (G(e).state !== "online") glSet("checking", void 0, void 0, e);
+    window.postMessage({ kind: "movemaster.health", token: ++healthToken, engine: e }, location.origin);
   }
   $("#gl").onclick = () => {
     health();
     tab("settings");
   };
   $("#ping").onclick = () => {
-    $("#pingInfo").textContent = "Checking\u2026";
+    $("#pingInfo").textContent = "Checking " + ENGINE[engineFor() || "gladion"].name + "\u2026";
     health();
   };
-  function healthResult(r) {
+  function healthResult(r, e) {
+    const E = ENGINE[e];
     if (r?.ok) {
-      const bits = ["Connected"];
-      if (r.model) bits.push(String(r.model).slice(0, 40));
+      const bits = [E.name + " connected"];
       if (Number.isFinite(r.served)) bits.push(r.served + " turns served");
-      if (Number.isFinite(r.avg_ms)) bits.push("avg " + r.avg_ms + " ms");
-      if (r.legacy) bits.push("older server.py, update it for live stats");
+      if (Number.isFinite(r.avg_ms)) bits.push("avg " + fmtMs(r.avg_ms));
+      if (r.legacy) bits.push("older server, update it for live stats");
       $("#pingInfo").textContent = bits.join(" \xB7 ");
-      glSet("online", bits.join(" \xB7 "), Number.isFinite(r.avg_ms) ? r.avg_ms : gl.ms);
+      glSet("online", bits.join(" \xB7 "), Number.isFinite(r.avg_ms) ? r.avg_ms : G(e).ms, e);
     } else {
-      $("#pingInfo").textContent = "Not reachable. Run Start Gladion.cmd and wait for Ready.";
-      glSet("offline", "Gladion is not running. Start it with Start Gladion.cmd.");
+      $("#pingInfo").textContent = E.name + " isn't reachable. Run " + E.start + " and wait for Ready.";
+      glSet("offline", E.name + " is not running. Start it with " + E.start + ".", void 0, e);
     }
   }
   var books = {};
   var bookState = {};
+  var usage = {};
   var setsToken = 0;
   function loadBook(format) {
     if (isRandom(format) || books[format] || bookState[format] === "loading") return;
@@ -28023,6 +28369,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   function setsResult(token, r) {
     const format = S().format;
     if (token !== setsToken || isRandom(format)) return;
+    if (r?.usage && typeof r.usage === "object") usage[format] = r.usage;
     if (r?.sets) {
       books[format] = convert(r.sets);
       bookState[format] = Object.keys(books[format]).length ? "ready" : "failed";
@@ -28031,6 +28378,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     dexInfo();
   }
   var bookFor = (f) => isRandom(f) ? db : books[f] || null;
+  var usageFor = (f) => isRandom(f) ? null : usage[f] || null;
   function dexInfo() {
     const f = S().format, b = bookFor(f);
     $("#dexTitle").textContent = isRandom(f) ? "Random Battle sets" : "Smogon " + FORMATS[f].label + " sets";
@@ -28219,14 +28567,18 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     renderRec();
   }
   function probs(result) {
+    if (result.policy === "visits") {
+      const t = result.choices.reduce((a, c) => a + Math.max(0, Number(c.score) || 0), 0) || 1;
+      return result.choices.map((c) => Math.max(0, Number(c.score) || 0) / t);
+    }
     const sc = result.choices.map((c) => Number(c.score) || 0), max = Math.max(...sc), ex = sc.map((v) => Math.exp(v - max)), sum = ex.reduce((a, b) => a + b, 0) || 1;
     return ex.map((v) => v / sum);
   }
   function renderRec() {
     const el = $("#rec"), c = cache, s = S();
     if (c?.preview) {
-      const l = c.leads[0];
-      el.innerHTML = l ? '<div class="rec calc"><div class="rec-main"><small>Suggested lead</small><strong>' + esc(l.name) + '</strong></div><div class="rec-why">' + esc(s.lead === "first" ? "Automated play leads with your first slot (Settings in the Play tab)." : l.why) + "</div></div>" : "";
+      const e = c.engineLead, l = c.leads[0], first = s.lead === "first";
+      el.innerHTML = e || l || c.pending ? '<div class="rec' + (e ? "" : c.pending ? " wait" : " calc") + '"><div class="rec-top">' + (e && e.prob != null ? V.ring(100 * e.prob, "Confidence") : "") + '<div class="rec-main"><small>' + (e ? "Search lead" : c.pending ? "Search" : "Suggested lead") + "</small><strong>" + esc(e ? e.name : c.pending ? "Searching\u2026" : l.name) + '</strong></div></div><div class="rec-why">' + esc(first ? "Automated play leads with your first slot (Play tab)." : e ? "Chosen by the search at Team Preview." : c.pending ? "Calculator leans " + (l?.name || "your first slot") + "." : l.why) + "</div></div>" : "";
       return;
     }
     if (!c?.x || !c.opts?.length || !c.x.participant) {
@@ -28237,7 +28589,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     const n = c.neuralPick, calc = c.calc;
     if (n && c.neural) {
       const conf = n.prob != null ? n.prob * 100 : null;
-      h += '<div class="rec"><div class="rec-top">' + (conf != null ? V.ring(conf, "Confidence") : "") + '<div class="rec-main"><small>Gladion pick' + (c.ms != null ? " \xB7 " + esc(c.ms) + " ms" : "") + "</small><strong>" + esc(n.label) + "</strong></div></div>";
+      h += '<div class="rec"><div class="rec-top">' + (conf != null ? V.ring(conf, "Confidence") : "") + '<div class="rec-main"><small>' + esc(ENGINE[c.engine]?.short || "Engine") + " pick" + (c.ms != null ? " \xB7 " + esc(fmtMs(c.ms)) : "") + "</small><strong>" + esc(n.label) + "</strong></div></div>";
       h += '<div class="rec-why">' + esc(n.why) + "</div>";
       if (s.showCalc && calc) {
         const same = calc.type === n.type && calc.pos === n.pos;
@@ -28252,9 +28604,9 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       }
       h += "</div>";
     } else if (c.pending) {
-      h += '<div class="rec wait"><div class="rec-main"><small>Gladion</small><strong>Thinking\u2026</strong></div>' + (calc ? '<div class="rec-why">Calculator leans <b>' + esc(calc.label) + "</b></div>" : "") + "</div>";
+      h += '<div class="rec wait"><div class="rec-main"><small>' + esc(ENGINE[c.engine]?.short || "Engine") + "</small><strong>" + (c.engine === "search" ? "Searching\u2026" : "Thinking\u2026") + "</strong></div>" + (calc ? '<div class="rec-why">Calculator leans <b>' + esc(calc.label) + "</b></div>" : "") + "</div>";
     } else if (c.pick) {
-      const label = !isRandom(s.format) ? "Calculator pick \xB7 " + FORMATS[s.format].label : c.lowConf ? "Calculator pick \xB7 Gladion under " + s.minConfidence + "% sure" : "Calculator pick";
+      const label = c.lowConf ? "Calculator pick \xB7 " + (ENGINE[c.engine]?.short || "engine") + " under " + s.minConfidence + "% sure" : !isRandom(s.format) ? "Calculator pick \xB7 " + FORMATS[s.format].label : "Calculator pick";
       h += '<div class="rec calc"><div class="rec-main"><small>' + esc(label) + "</small><strong>" + esc(c.pick.label) + '</strong></div><div class="rec-why">' + esc(c.pick.why) + "</div></div>";
     }
     el.innerHTML = h;
@@ -28293,20 +28645,44 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   function preview(el, room, rid, st) {
     const buttons = [...el.querySelectorAll("button[name=chooseTeamPreview]")].filter((b) => visible(b) && !b.disabled);
     if (!buttons.length) return false;
+    const s = S(), engine = engineFor(s);
     const x = read(room, el, isRandom());
     const far = room?.battle?.farSide || room?.battle?.yourSide;
     const foes = (far?.pokemon || []).map((p) => p.speciesForme || p.species?.name || p.name).filter(Boolean);
-    const key = "preview|" + rid + "|" + foes.join() + "|" + (x?.side || []).map((p) => p.name).join();
+    const key = "preview|" + engine + "|" + rid + "|" + foes.join() + "|" + (x?.side || []).map((p) => p.name).join();
     if (cache?.key !== key) {
-      const leads = x ? rankLeads({ ...x, book: bookFor(S().format) }, foes) : [];
-      cache = { key, preview: true, leads, foes, x, since: Date.now(), delay: S().thinkMs + Math.random() * S().jitter };
+      const leads = x ? rankLeads({ ...x, book: bookFor(s.format) }, foes) : [];
+      cache = { key, preview: true, req: room.request || room.battle?.request, leads, foes, x, engine, since: Date.now(), delay: s.thinkMs + Math.random() * s.jitter, token: ++serial, timeout: waitFor(engine, s) };
+      const pkt = engine === "search" && searchPacket(room, s, true);
+      if (pkt) {
+        cache.pending = true;
+        window.postMessage({ kind: "movemaster.ask", token: serial, packet: pkt, engine, timeout: Math.max(600, cache.timeout - 150) }, location.origin);
+      }
       render(buildLive(cache));
       renderRec();
       ov.clear();
-      $("#turn").textContent = "Team Preview \xB7 " + FORMATS[S().format].label;
+      glPaint();
+      $("#turn").textContent = "Team Preview \xB7 " + FORMATS[s.format].label;
+    }
+    if (cache.result) {
+      const top = cache.result.choices.find((c) => c.type === "switch" && x?.side?.[c.pos]);
+      if (top) {
+        const pr = probs(cache.result);
+        cache.engineLead = { pos: top.pos, name: x.side[top.pos].name, prob: pr[cache.result.choices.indexOf(top)] };
+        glSet("online", void 0, Number(cache.result.ms) || G(engine).ms, engine);
+      }
+      cache.result = null;
+      renderRec();
+      render(buildLive(cache));
+    }
+    if (cache.pending && Date.now() - cache.since <= cache.timeout) return true;
+    if (cache.pending) {
+      cache.pending = false;
+      renderRec();
+      glPaint();
     }
     if ($("#auto").checked && st && allowed() && leadSent !== key && Date.now() - cache.since > cache.delay) {
-      const pos = S().lead === "first" || !cache.leads.length ? 0 : cache.leads[0].pos;
+      const pos = s.lead === "first" ? 0 : cache.engineLead ? cache.engineLead.pos : cache.leads.length ? cache.leads[0].pos : 0;
       const b = buttons.find((b2) => Number(b2.value) === pos) || buttons[0];
       leadSent = key;
       Object.assign(st, { sent: room.request || room.battle?.request, rqid: room.request?.rqid });
@@ -28325,7 +28701,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       if (state.stop) return stop(state.stop);
       if (state.changing || el && !el.isConnected) return;
     }
-    if (random && s.neural && Date.now() - gl.checked > (gl.state === "online" ? 3e4 : 8e3)) health();
+    if (engineFor(s) && Date.now() - G().checked > (G().state === "online" ? 3e4 : 8e3)) health();
     if (!random) loadBook(s.format);
     const wantMini = s.autoHide && !el;
     if (wantMini !== autoMini) {
@@ -28373,8 +28749,8 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     $("#turn").textContent = "Turn " + (x.turn || "\u2014") + (random ? "" : " \xB7 " + FORMATS[s.format].label) + (x.forced ? " \xB7 Switch in" : "");
     const opts = choices(el);
     if (opts.length && x.participant && !x.wait && x.foe.name && x.me.name && x.bench) x.history = remember(rid, x, el);
-    const neuralOn = random && s.neural;
-    const key = [neuralOn, s.tera, !!book].join() + rid + "|" + JSON.stringify({ ...x, book: void 0 }) + "|" + opts.map((o) => o.type + o.pos);
+    const engine = engineFor(s), neuralOn = !!engine;
+    const key = [engine, s.tera, !!book].join() + rid + "|" + JSON.stringify({ ...x, book: void 0 }) + "|" + opts.map((o) => o.type + o.pos);
     if (cache?.key !== key) {
       let a, pick, error = false;
       const known = x.foe.name && x.me.name && (random ? lookup(x.foe.name) : true);
@@ -28393,19 +28769,22 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
         if (sw) pick = { ...sw, label: x.side[sw.pos].name, why: "Required replacement" };
       }
       cache = { key, pick, calc: pick, a, x, opts, error, since: Date.now(), delay: s.thinkMs + Math.random() * s.jitter, token: ++serial };
-      if (s.overlay && s.ov.switches) cache.switchInfo = switchInfo(x, a, opts);
+      if (s.overlay && s.hud.switches) cache.switchInfo = switchInfo(x, a, opts);
       render(buildLive(cache));
-      const pkt = neuralOn && x.participant && !x.wait && opts.length && packet(room);
-      $("#engine").textContent = !random ? "Calculator \xB7 " + FORMATS[s.format].label : !s.neural ? "Calculator mode" : !opts.length ? "Waiting for turn" : !pkt ? "No protocol data \xB7 calculator" : "Evaluating locally\u2026";
+      const pkt = neuralOn && x.participant && !x.wait && opts.length && (engine === "search" ? searchPacket(room, s) : packet(room));
+      cache.engine = engine;
+      cache.req = room.request || room.battle?.request;
+      cache.timeout = waitFor(engine, s);
+      $("#engine").textContent = !engine ? "Calculator" + (random ? "" : " \xB7 " + FORMATS[s.format].label) : !opts.length ? "Waiting for turn" : !pkt ? "No protocol data \xB7 calculator" : engine === "search" ? "Searching\u2026" : "Evaluating locally\u2026";
       if (pkt) {
         cache.pending = true;
-        window.postMessage({ kind: "movemaster.ask", token: serial, packet: pkt, timeout: Math.max(600, s.timeout - 150) }, location.origin);
+        window.postMessage({ kind: "movemaster.ask", token: serial, packet: pkt, engine, timeout: Math.max(600, cache.timeout - 150) }, location.origin);
       }
       renderRec();
       glPaint();
     }
     paintOverlay(el);
-    if (cache.pending && Date.now() - cache.since <= s.timeout) return;
+    if (cache.pending && Date.now() - cache.since <= cache.timeout) return;
     if (cache.pending) {
       cache.pending = false;
       $("#engine").textContent = "Model timeout \xB7 calculator";
@@ -28418,7 +28797,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       cache.ranked = cache.result.choices.map((c, i) => ({ action: c.type === "move" ? x.me.moves[c.pos] : x.side[c.pos]?.name, type: c.type, tera: c.tera, score: c.score, prob: pr[i], blocked: c.tera && !canTera ? "Tera not allowed" : !opts.some((o) => o.type === c.type && o.pos === c.pos) ? "Not available" : "" }));
       cache.ms = cache.result.ms;
       cache.value = Number(cache.result.value);
-      const neural = select(cache.result, opts, x.me, x.side, canTera, x, cache.a);
+      const neural = select(cache.result, opts, x.me, x.side, canTera, x, cache.a, ENGINE[cache.engine].name);
       if (neural) {
         const at = cache.result.choices.findIndex((c) => c.type === neural.type && c.pos === neural.pos && !!c.tera === !!neural.tera);
         neural.prob = at >= 0 ? pr[at] : null;
@@ -28429,7 +28808,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
         } else {
           cache.neural = true;
           cache.pick = neural;
-          $("#engine").textContent = "Model online";
+          $("#engine").textContent = ENGINE[cache.engine].short + " online";
         }
       } else $("#engine").textContent = "No matching action \xB7 calculator";
       cache.result = null;
@@ -28440,7 +28819,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     $("#engine").className = backup && opts.length ? "warn" : "";
     if (!cache.log && cache.pick && opts.length && x.participant && !x.wait && !room?.choice?.waiting && (!st?.sent || st.sent !== (room.request || room.battle?.request) || st.rqid !== x.rq)) record(rid, x, cache.pick);
     if (backup && !s.backup && auto.checked && opts.length) {
-      info("Gladion unavailable. Play this turn yourself, or allow the calculator in Settings.");
+      info(ENGINE[engine].name + " unavailable. Play this turn yourself, or allow the calculator in Settings.");
       return;
     }
     if (auto.checked && st && !room.choice?.waiting && x.participant && !x.wait && !x.limited && cache.pick) {
@@ -28494,22 +28873,23 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     if (e.source !== window || e.origin !== location.origin) return;
     const kind = e.data?.kind;
     if (kind === "movemaster.healthResult") {
-      if (e.data.token === healthToken) healthResult(e.data.result);
+      if (e.data.token === healthToken) healthResult(e.data.result, healthEngine);
       return;
     }
     if (kind === "movemaster.setsResult") {
       setsResult(e.data.token, e.data.result);
       return;
     }
-    if (kind !== "movemaster.result" || !cache?.pending || e.data.token !== cache.token || Date.now() - cache.since > S().timeout) return;
+    if (kind !== "movemaster.result" || !cache?.pending || e.data.token !== cache.token || Date.now() - cache.since > (cache.timeout || S().timeout)) return;
     cache.pending = false;
+    if (cache.engine === "search" && Array.isArray(e.data.result?.results)) e.data.result = { ...native.choices(e.data.result.results, cache.req, { preview: !!cache.preview }), ms: e.data.result.ms };
     if (Array.isArray(e.data.result?.choices) && e.data.result.choices.length) {
       cache.result = e.data.result;
-      glSet("online", void 0, Number(e.data.result.ms) || gl.ms);
+      glSet("online", void 0, Number(e.data.result.ms) || G(cache.engine).ms, cache.engine);
     } else {
       const err = String(e.data.result?.error || "Engine offline").slice(0, 60);
       $("#engine").textContent = err + " \xB7 calculator";
-      if (/offline/i.test(err)) glSet("offline", "Gladion is not running. Start it with Start Gladion.cmd.");
+      if (/offline|unavailable/i.test(err) && cache.engine) glSet("offline", ENGINE[cache.engine].name + " is not running. Start it with " + ENGINE[cache.engine].start + ".", void 0, cache.engine);
       renderRec();
     }
     glPaint();

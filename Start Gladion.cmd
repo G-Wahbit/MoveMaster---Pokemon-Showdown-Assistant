@@ -1,7 +1,7 @@
 @echo off
 setlocal
 title MoveMaster - Gladion engine
-echo MoveMaster 4 ^| Gladion v1.1 local engine
+echo MoveMaster 5 ^| Gladion v1.1 engine for Random Battle
 echo.
 cd /d "%~dp0"
 set "PYTHONNOUSERSITE=1"

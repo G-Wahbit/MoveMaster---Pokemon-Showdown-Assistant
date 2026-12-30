@@ -195,6 +195,7 @@ button.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg3
 button.btn.ghost:hover{color:var(--fg);border-color:var(--line2)}
 .seg button:disabled{opacity:.45;cursor:not-allowed}
 .search{margin-bottom:2px}
+.sub{margin:12px 0 2px;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--a2)}
 .note{display:block;margin-top:6px;line-height:1.4}
 .credits{text-align:center;display:block;line-height:1.5}
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:6px}
