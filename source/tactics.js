@@ -35,7 +35,7 @@ function refine(list,x,a){
  const ok=list.filter(c=>!check(c,x,a))
  if(!ok.length)return raw
  let pick=ok[0],reason=pick!==raw?check(raw,x,a):''
- const finish=()=>reason?{...pick,why:pick.why+' / '+reason,original:raw.label}:pick
+ const finish=()=>reason?{...pick,why:pick.why+' · '+reason,original:raw.label}:pick
  if(!a||x.forced||!a.roles.length||!a.speeds.length||x.foe.sub||x.me.status==='slp'||x.me.status==='frz')return finish()
  const m=x.me,f=x.foe,h=x.history||{}
  const speed=x.field.includes('trickroom')?a.mine<Math.min(...a.speeds):a.mine>Math.max(...a.speeds)

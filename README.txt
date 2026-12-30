@@ -1,4 +1,4 @@
-TurnScout 2 | Gladion v1.1 | Gen 9 Random Battle singles
+TurnScout 3 | Gladion v1.1 | Gen 9 Random Battle singles
 
 1. Extract this whole folder to a permanent location. Tested with 64-bit Python 3.10.
 2. Gladion is not included. Add your own copy to the engine folder first: the file
@@ -9,13 +9,15 @@ TurnScout 2 | Gladion v1.1 | Gen 9 Random Battle singles
    Enable Developer mode > Load unpacked > select the extension subfolder.
 4. Reload play.pokemonshowdown.com and use the classic desktop client. Start a
    Gen 9 Random Battle from the beginning for the most accurate team history.
-   Look for Model online and the Gladion choice above the calculator fallback.
+   The header dot turns green when Gladion is connected, and the Gladion pick
+   card appears at the top of the Battle tab.
 5. Manual is the default. Alt+1 to Alt+4 selects a regular move outside chat.
-   Allow model Tera includes Tera actions. Uncheck to restrict to non-Tera plays.
-   Turn off Gladion for the fallback calculator only. Drag the header to reposition.
+   Alt+T collapses the panel. Settings > Allow model Tera includes Tera actions.
+   Turn off Use Gladion for the fallback calculator only. Drag the header to
+   reposition and the left edge to resize. All settings are saved in the browser.
 6. For automated play, use a Showdown-registered bot. Request approval via /ht,
    Something else > I want to register my bot. Confirm the registered username
-   in the panel only after approval. Confirmation checks the local username,
+   in the Bot tab only after approval. Confirmation checks the local username,
    not the server registry. Enable Auto-play for one game, then optionally
    Auto-queue one game on Home with Random Battle selected. Stay on the game.
    Escape or Stop both stops future actions. Cancel submitted choices or a pending
@@ -33,8 +35,9 @@ and fallback, including known opponent switch-ins and likely coverage. These are
 estimates. A switch may be defensive, forced, or a bluff.
 
 The server binds only to the loopback address. Ctrl+C stops it. If the model is
-unavailable, parsing fails or the response takes over 2.2 seconds, check the
-fallback indicator. Be prepared to take over for unusual situations, animation
+unavailable, parsing fails or the response takes longer than the timeout in
+Settings (2.2 seconds by default), check the fallback indicator. The panel also
+asks GET /health every 30 seconds for the header status. Be prepared to take over for unusual situations, animation
 delays or client revisions. Automated play is not guaranteed to win.
 No live ladder test. Offline replay decisions check legality, not playing strength.
 
@@ -44,4 +47,4 @@ https://github.com/SlimSeb/Elsa-Mina/tree/main/tools/gladion commit adb45d5f3822
 Their licenses are on those pages. Model SHA-256 checked at startup.
 See NOTICE.txt for calculator credits. In source: npm ci, then
 npx esbuild ui.js --bundle --target=chrome115 --outfile=../extension/scout.js
-Run node test.cjs there for the fallback UI tests. Run python engine/server.py
+Run node test.cjs, multi.cjs, tactical.cjs, gladion.cjs and settings.cjs there. Run python engine/server.py

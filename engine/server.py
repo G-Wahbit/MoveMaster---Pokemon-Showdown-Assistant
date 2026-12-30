@@ -63,7 +63,13 @@ def infer(packet):
             kind="move"
         choices.append(dict(type=kind,pos=pos,tera=i>=10,score=round(float(scores[0,i]),4)))
     if not choices: raise ValueError("No legal actions")
-    return dict(choices=choices,ms=round(1000*(time.perf_counter()-started),1))
+    result=dict(choices=choices,ms=round(1000*(time.perf_counter()-started),1))
+    try:
+        v=float(np.asarray(value).reshape(-1)[0])
+        if np.isfinite(v): result["value"]=round(v,4)
+    except Exception:
+        pass
+    return result
 
 def check():
     import battles as B
@@ -87,8 +93,12 @@ def check():
     assert all(c["type"]=="switch" and c["pos"] in [1,2] for c in result)
     print("Gladion 1.1 checks passed.")
 
+STATS=dict(served=0,failed=0,total_ms=0.0,started=time.time())
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
+    def allowed(self):
+        return self.headers.get("Host")=="127.0.0.1:18741" and self.headers.get("X-TurnScout")=="2"
     def reply(self,status,data):
         raw=json.dumps(data).encode()
         self.send_response(status)
@@ -98,20 +108,30 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
     def do_POST(self):
         size=int(self.headers.get("Content-Length","0"))
-        if self.path!="/choose" or self.headers.get("Host")!="127.0.0.1:18741" or self.headers.get("X-TurnScout")!="2" or not 0<size<=600000:
+        if self.path!="/choose" or not self.allowed() or not 0<size<=600000:
             return self.reply(403,{})
         try:
             packet=json.loads(self.rfile.read(size))
             result=infer(packet)
         except Exception as e:
+            STATS["failed"]+=1
             print("Fallback",type(e).__name__,str(e)[:120],flush=True)
             return self.reply(422,{"error":"Unrecognized battle state"})
+        STATS["served"]+=1
+        STATS["total_ms"]+=result["ms"]
         print("Gladion",result["ms"],"ms",flush=True)
         self.reply(200,result)
+    def do_GET(self):
+        if self.path!="/health" or not self.allowed():
+            return self.reply(403,{})
+        served=STATS["served"]
+        self.reply(200,dict(ok=True,model="Gladion v1.1 22M",served=served,failed=STATS["failed"],
+            avg_ms=round(STATS["total_ms"]/served,1) if served else None,uptime=round(time.time()-STATS["started"])))
 if __name__=="__main__":
     check()
     if "--test" not in sys.argv:
         with HTTPServer(("127.0.0.1",18741),Handler) as server:
             print("Ready on 127.0.0.1:18741. Leave open during battles. Ctrl+C stops.",flush=True)
+            print("TurnScout shows Gladion online in its header once it connects.",flush=True)
             server.serve_forever()
 
