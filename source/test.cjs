@@ -23,7 +23,7 @@ w.HTMLElement.prototype.getClientRects=()=>[1]
 w.app={user:{get:()=> 'testbot'},rooms:{}}
 doc.querySelector('[name=search]').onclick=()=>queued++
 w.eval(fs.readFileSync('../extension/scout.js','utf8'))
-const $=q=>doc.getElementById('turnscout').shadowRoot.querySelector(q)
+const $=q=>doc.getElementById('movemaster').shadowRoot.querySelector(q)
 $('#auto').click();assert(!$('#auto').checked)
 $('#ok').click();$('#name').value='wrong';$('#auto').click();assert.equal(queued,0)
 $('#name').value='testbot';$('#limit').value='1';$('#auto').click();tick();tick();assert.equal(queued,1)

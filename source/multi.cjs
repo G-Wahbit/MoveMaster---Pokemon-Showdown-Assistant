@@ -9,7 +9,7 @@ function simulate(limit,width,count){
  w.app={user:{get:()=> 'testbot'},rooms,focusRoom:id=>{focus=id},leaveRoom:id=>{assert(rooms[id].battle.ended);doc.getElementById('room-'+id).remove();delete rooms[id]}}
  doc.querySelector('[name=search]').onclick=()=>queued++
  w.eval(fs.readFileSync('../extension/scout.js','utf8'))
- const $=q=>doc.getElementById('turnscout').shadowRoot.querySelector(q)
+ const $=q=>doc.getElementById('movemaster').shadowRoot.querySelector(q)
  $('#name').value='testbot';$('#ok').click()
  $('#limit').value='-1';$('#auto').click();assert.equal(queued,0)
  $('#limit').value=limit;$('#width').value=width;$('#auto').click()

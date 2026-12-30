@@ -1,7 +1,7 @@
 @echo off
 setlocal
-title TurnScout - Gladion engine
-echo TurnScout 3 ^| Gladion v1.1 local engine
+title MoveMaster - Gladion engine
+echo MoveMaster 4 ^| Gladion v1.1 local engine
 echo.
 cd /d "%~dp0"
 set "PYTHONNOUSERSITE=1"
@@ -16,7 +16,7 @@ for %%F in (gladion.onnx encoder_spec.json set_priors.json battles.py damage.py 
 )
 if defined MISSING (
  echo.
- echo Gladion is not included with TurnScout. Add the files above to the engine folder.
+ echo Gladion is not included with MoveMaster. Add the files above to the engine folder.
  echo The download links are in README.md, under "Add Gladion".
  goto end
 )

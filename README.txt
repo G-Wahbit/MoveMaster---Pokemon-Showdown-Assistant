@@ -1,25 +1,26 @@
-TurnScout 3 | Gladion v1.1 | Gen 9 Random Battle singles
+MoveMaster 4 | Gladion v1.1 | Gen 9 singles: Random Battle, OU, UU, RU
 
 1. Extract this whole folder to a permanent location. Tested with 64-bit Python 3.10.
 2. Gladion is not included. Add your own copy to the engine folder first: the file
    list and links are in README.md, under Add Gladion. Then run Start Gladion.cmd
    and wait for Ready. Leave the window open. The first run installs Python
    dependencies from PyPI into a private .venv. No API key, Qwen or Claude needed.
-3. Disable the previous TurnScout in edge://extensions or chrome://extensions.
+3. Remove the old TurnScout in edge://extensions or chrome://extensions.
    Enable Developer mode > Load unpacked > select the extension subfolder.
 4. Reload play.pokemonshowdown.com and use the classic desktop client. Start a
    Gen 9 Random Battle from the beginning for the most accurate team history.
    The header dot turns green when Gladion is connected, and the Gladion pick
    card appears at the top of the Battle tab.
 5. Manual is the default. Alt+1 to Alt+4 selects a regular move outside chat.
-   Alt+T collapses the panel. Settings > Allow model Tera includes Tera actions.
+   Alt+T collapses the panel and Alt+O toggles the battle overlay. Settings > Allow model Tera includes Tera actions.
    Turn off Use Gladion for the fallback calculator only. Drag the header to
    reposition and the left edge to resize. All settings are saved in the browser.
 6. For automated play, use a Showdown-registered bot. Request approval via /ht,
    Something else > I want to register my bot. Confirm the registered username
-   in the Bot tab only after approval. Confirmation checks the local username,
+   in the Play tab only after approval. Confirmation checks the local username,
    not the server registry. Enable Auto-play for one game, then optionally
-   Auto-queue one game on Home with Random Battle selected. Stay on the game.
+   Auto-queue one game on Home with the same format selected, or pick Accept
+   challenges or Challenge a player in the Play tab. Stay on the game.
    Escape or Stop both stops future actions. Cancel submitted choices or a pending
    search in Showdown itself. Closing the server alone leaves fallback play active.
    https://www.smogon.com/forums/threads/bot-rules-and-resources.3790254/

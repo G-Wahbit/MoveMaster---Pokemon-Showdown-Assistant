@@ -1,15 +1,18 @@
 const {db,lookup,norm,fmt,id}=require('./core')
 const percent=p=>p?.fainted||p?.status==='fnt'||/^0(?: |$)/.test(p?.condition||'')?0:p?.maxhp?Math.ceil(100*p.hp/p.maxhp):100
 const name=p=>p?.speciesForme||p?.species?.name||p?.details?.split(',')[0]||p?.name||''
+let defaultLevel=n=>db[lookup(n)]?.level
 function roster(p,s){
  const n=name(p)||name(s), tera=p?.terastallized||s?.terastallized
  const item=norm('items',s?s.item:p?.item),ability=norm('abilities',s?.ability||s?.baseAbility||p?.ability||p?.baseAbility)
  const hpData=s?.condition?.match(/^(\d+)\/(\d+)/)
  const curhp=Number(hpData?.[1]??p?.hp),maxhp=Number(hpData?.[2]??p?.maxhp)
- return {name:n,curhp,maxhp,full:maxhp?curhp===maxhp:undefined,sub:!!p?.volatiles?.substitute,level:p?.level||Number(s?.details?.match(/, L(\d+)/)?.[1])||db[lookup(n)]?.level,hp:maxhp?Math.ceil(100*curhp/maxhp):percent(p||s),status:p?.status||s?.status||'',boosts:{...p?.boosts},tera:typeof tera==='string'?tera:'',item,initialItem:p?.prevItem||item,itemGone:!!p?.prevItem&&!item,ability,stats:s?.stats,moves:s?(s.moves||[]).map(fmt):[...new Set((p?.moveTrack||[]).map(x=>x[0]).filter(m=>m&&!m.startsWith('*')).map(fmt))]}
+ return {name:n,curhp,maxhp,full:maxhp?curhp===maxhp:undefined,sub:!!p?.volatiles?.substitute,level:p?.level||Number(s?.details?.match(/, L(\d+)/)?.[1])||defaultLevel(n),hp:maxhp?Math.ceil(100*curhp/maxhp):percent(p||s),status:p?.status||s?.status||'',boosts:{...p?.boosts},tera:typeof tera==='string'?tera:'',item,initialItem:p?.prevItem||item,itemGone:!!p?.prevItem&&!item,ability,stats:s?.stats,moves:s?(s.moves||[]).map(fmt):[...new Set((p?.moveTrack||[]).map(x=>x[0]).filter(m=>m&&!m.startsWith('*')).map(fmt))]}
 }
 const conditions=side=>Object.fromEntries(Object.entries(side?.sideConditions||{}).map(([k,v])=>[k,v?.[1]||1]))
-function read(room,el){
+// Random Battle levels come from the set list; in OU, UU and RU every Pokémon is level 100 unless stated.
+function read(room,el,random=true){
+ defaultLevel=random?n=>db[lookup(n)]?.level:()=>100
  const b=room?.battle, req=room?.request||room?.battle?.request
  if(!b)return null
  const near=b.nearSide||b.mySide,far=b.farSide||b.yourSide

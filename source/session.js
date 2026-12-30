@@ -1,20 +1,40 @@
 const roomFor=id=>window.app?.rooms?.[id]||window.PS?.rooms?.[id]
 const finished=r=>!!(r?.battleEnded||r?.battle?.ended)
 const playing=r=>!!(r?.request?.side?.pokemon?.length||r?.battle?.request?.side?.pokemon?.length||r?.side==='p1'||r?.side==='p2')
-const rooms=()=>[...document.querySelectorAll('[id^="room-battle-gen9randombattle-"]')].map(el=>el.id.slice(5))
+const toID=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')
+const roomsFor=format=>[...document.querySelectorAll('[id^="room-battle-'+format+'-"]')].map(el=>el.id.slice(5))
+// The team saved in Showdown's Teambuilder for this format, by name if one is given.
+function teamFor(format,name){
+ const teams=(window.Storage?.teams||[]).filter(t=>t&&t.format===format)
+ return name?teams.find(t=>toID(t.name)===toID(name)):teams[0]
+}
 class Session{
- constructor(limit,width){
+ constructor(limit,width,o={}){
   this.limit=limit;this.width=width;this.live=new Map();this.done=new Set()
-  this.next=0;this.pending=false;this.focus='';this.since=0;this.count=0
-  for(const id of rooms())if(finished(roomFor(id)))this.done.add(id)
+  this.format=o.format||'gen9randombattle';this.label=o.label||'Gen 9 Random Battle';this.mode=o.mode||'ladder';this.random=o.random??/random/.test(this.format)
+  this.target=toID(o.target);this.allow=new Set(String(o.allow||'').split(/[,;\n]+/).map(toID).filter(Boolean));this.teamName=o.team||''
+  this.next=0;this.pending=false;this.focus='';this.since=0;this.count=0;this.gone=0
+  for(const id of this.rooms())if(finished(roomFor(id)))this.done.add(id)
  }
- summary(){return this.count+' / '+(this.limit===Infinity?'∞':this.limit)+' completed · '+this.live.size+' active'+(this.pending?' · searching':'')}
+ rooms(){return roomsFor(this.format)}
+ summary(){return this.count+' / '+(this.limit===Infinity?'∞':this.limit)+' completed · '+this.live.size+' active'+(this.pending?this.mode==='ladder'?' · searching':this.mode==='challenge'?' · challenge sent':' · accepting':'')}
  cancel(){
-  if(this.pending)document.querySelector('#room- button[name=cancelSearch]')?.click()
+  if(this.pending){
+   if(this.mode==='ladder')document.querySelector('#room- button[name=cancelSearch]')?.click()
+   if(this.mode==='challenge'&&this.target)window.app?.send?.('/cancelchallenge '+this.target)
+  }
   this.pending=false
  }
+ // Sends the right team first, as Showdown's own Accept and Challenge buttons do.
+ send(command){
+  const app=window.app
+  if(!app?.send||!app.sendTeam)return 'Challenges need the classic Showdown client.'
+  let team=null
+  if(!this.random){team=teamFor(this.format,this.teamName);if(!team)return 'No '+this.format+' team'+(this.teamName?' named '+this.teamName:'')+' in your Teambuilder.'}
+  app.sendTeam(team,()=>app.send(command))
+ }
  update(now,visibleId,blocked){
-  const ids=rooms()
+  const ids=this.rooms()
   for(const [id,st] of this.live){
    const r=roomFor(id)
    if(finished(r)){
@@ -33,14 +53,34 @@ class Session{
    this.pending=false;this.next=now+1500
   }
   if(this.pending&&now>=this.deadline){
-   this.cancel();this.halted=true
+   if(this.mode==='accept'){this.pending=false;this.next=now+1500}
+   else{this.cancel();this.halted=true}
   }
   if(this.halted&&!this.live.size)return {stop:'Search timed out. Check Showdown before restarting.'}
   const home=document.getElementById('room-'),btn=home?.querySelector('button[name=search]')
   const format=home?.querySelector('button[name=format],select[name=format]')
   const other=Object.entries(window.app?.rooms||{}).some(([k,r])=>k.startsWith('battle-')&&!ids.includes(k)&&playing(r)&&!finished(r))
-  if(!blocked&&!other&&!this.pending&&!this.halted&&now>=this.next&&this.live.size<this.width&&this.count+this.live.size<this.limit){
-   if(format?.value!=='gen9randombattle')this.notice='Select Gen 9 Random Battle on Home.'
+  const room=window.app?.rooms?.['']
+  if(this.pending&&this.mode==='challenge'){
+   // A challenge that disappears without a battle starting was declined or cancelled.
+   const waiting=toID(room?.challengeTo?.to)===this.target
+   if(waiting)this.gone=0
+   else if(now-this.sentAt>4000){if(!this.gone)this.gone=now;else if(now-this.gone>2500)return {stop:'The challenge to '+this.target+' was declined or cancelled.'}}
+  }
+  const canStart=!blocked&&!other&&!this.pending&&!this.halted&&now>=this.next&&this.live.size<this.width&&this.count+this.live.size<this.limit
+  if(canStart&&this.mode==='accept'){
+   const from=Object.entries(room?.challengesFrom||{}).find(([uid,f])=>f===this.format&&(!this.allow.size||this.allow.has(toID(uid))))
+   this.notice=from?'':'Waiting for a '+this.format+' challenge'+(this.allow.size?' from your list':'')+'.'
+   if(from){
+    const err=this.send('/accept '+toID(from[0]));if(err)return {stop:err}
+    this.pending=true;this.deadline=now+60000;this.notice='Accepted '+from[0]+'.'
+   }
+  }else if(canStart&&this.mode==='challenge'){
+   if(!this.target)return {stop:'Enter a username to challenge.'}
+   const err=this.send('/challenge '+this.target+', '+this.format);if(err)return {stop:err}
+   this.pending=true;this.sentAt=now;this.gone=0;this.deadline=now+300000;this.notice='Challenged '+this.target+'.'
+  }else if(canStart){
+   if(format?.value!==this.format)this.notice='Select '+this.label+' on Home.'
    else if(btn&&!btn.disabled&&!btn.classList.contains('disabled')&&/Battle!/.test(btn.textContent)&&!home.querySelector('[name=cancelSearch]')){
     this.notice='';this.pending=true;this.deadline=now+300000;btn.click()
    }
@@ -66,4 +106,4 @@ class Session{
   return {}
  }
 }
-module.exports={Session,roomFor,finished}
+module.exports={Session,roomFor,finished,roomsFor,teamFor,toID}

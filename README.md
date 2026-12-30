@@ -1,7 +1,9 @@
-# TurnScout - PKMN Showdown
-Pokemon Showdown Assistance Extension, with an automatic play mode powered by [Gladion](https://huggingface.co/Panure/gladion-v1.1-22m)
+# MoveMaster
+A Pokémon Showdown assistant with an in-game overlay and an automatic play mode, powered by [Gladion](https://huggingface.co/Panure/gladion-v1.1-22m) in Random Battle and a damage calculator with Smogon sets in OU, UU and RU.
 
-**Gladion is not included.** It is a separate project, so you add your own copy. Without it, TurnScout still works using its built-in calculator.
+MoveMaster was called TurnScout. Your TurnScout settings carry over the first time it loads.
+
+**Gladion is not included.** It is a separate project, so you add your own copy. Without it, MoveMaster still works using its built-in calculator.
 
 ## Install
 
@@ -32,40 +34,83 @@ You need 64-bit [Python 3.10](https://www.python.org/downloads/), with "Add Pyth
 2. Run `Start Gladion.cmd`. The first run installs what it needs. If a file is missing, it tells you which one.
 3. Wait for `Ready`, and leave the window open while you play.
 
-Use the exact versions linked above. TurnScout only accepts the Gladion v1.1 model and stops with `Incorrect model hash` for any other.
+Use the exact versions linked above. MoveMaster only accepts the Gladion v1.1 model and stops with `Incorrect model hash` for any other.
 
 Gladion is by [Panure](https://huggingface.co/Panure/gladion-v1.1-22m) and [SlimSeb](https://github.com/SlimSeb/Elsa-Mina/tree/main/tools/gladion).
 
 ## The panel
 
-TurnScout 3 sits on the right of the Showdown window as one frosted-glass panel with five tabs.
+MoveMaster sits beside the Showdown window as one panel with five tabs. It opens in the **Cosmic** theme: deep black with orange nebula light and slow drifting embers.
 
-- **Battle** shows Gladion's pick with its confidence, the top ranked actions, a position eval and whether the calculator agrees. Under it: both active Pokémon with types, HP, status and boosts, a speed comparison, damage bars for your moves (KO and roll markers against the foe's HP), the opponent's likely threats and sets, field conditions and both teams.
-- **Bot** holds automated play: the registered-account check, game limit, concurrent games and a live count of completed and active games.
-- **Dex** searches all 509 Random Battle forms and their sets.
+- **Battle** shows the recommended play. In Random Battle that's Gladion's pick with its confidence, the top ranked actions, a position eval and whether the calculator agrees. Below it: both active Pokémon, a speed comparison, damage bars with KO and roll markers, the opponent's threats and likely sets, field conditions and both teams. At Team Preview it ranks your leads.
+- **Play** picks the format (Random Battle, OU, UU or RU) and how automated games start: ladder search, accepting challenges, or challenging a player by username.
+- **Dex** searches the set list for the current format.
 - **Log** lists each turn's decision and saves the log as JSON.
 - **Settings** is described below.
 
-The header shows Gladion's status at a glance: green when it's connected (with its response time), amber while it thinks, red when it's offline. Click it to check again. Drag the header to move the panel, drag its left edge to resize it, and press Alt+T to collapse it. The panel remembers where you left it.
+The header shows Gladion's status, toggles the battle overlay and collapses the panel. Drag the header to move it, drag its inner edge to resize it, or snap it to either side.
+
+## Battle overlay
+
+The overlay draws MoveMaster's read onto Showdown's own battle screen. It sits in a separate click-through layer, so it never blocks or changes Showdown's buttons. Each part can be turned off on its own:
+
+- damage ranges on your move buttons, green for a KO and amber for a possible KO
+- a glow around the recommended move or switch
+- Gladion's top three ranks on the buttons
+- the damage each switch-in would take from the foe's strongest hit
+- a card under the foe with its likely set, item and ability
+- a speed check and the foe's top threat under your Pokémon
+
+Alt+O turns the whole overlay on or off.
+
+## Formats
+
+| Format | Engine | Sets |
+|---|---|---|
+| Random Battle | Gladion 1.1, with the calculator as backup | Random Battle sets (bundled) |
+| OU, UU, RU | Calculator and the built-in policy | Smogon sets from data.pkmn.cc, downloaded once a week |
+
+OU, UU and RU need a team for that format in Showdown's Teambuilder. MoveMaster uses the first one, or the one you name in the Play tab. At Team Preview it leads with the best average matchup into their six, or your first slot if you prefer.
+
+## Starting games
+
+All three ways need the registered-bot confirmation in the Play tab.
+
+- **Ladder search** presses Battle! on Home, as before. Pick the same format there.
+- **Accept challenges** accepts challenges in your chosen format, optionally only from the usernames you list. It sends your team first, as Showdown's own Accept button does.
+- **Challenge a player** challenges one username in your chosen format, one game at a time up to your game limit. If they decline, the session stops. Stop cancels a pending challenge.
 
 ## Settings
 
-Everything is saved in the browser and can be exported, imported or reset.
+Everything is saved in the browser. You can search the settings, reset one section, or export, import and reset them all.
 
 | Group | Settings |
 |---|---|
-| Gladion engine | Use Gladion, allow Tera plays, calculator fallback when offline, response timeout, minimum confidence (below it the calculator pick is used), ranked actions shown, compare with calculator, show position eval, test connection |
-| Automation | Think time before submitting, random extra delay |
-| Appearance | Seven accent colours or your own, Midnight / Obsidian / Aurora themes, cozy or compact density, width, scale, opacity, frosted glass, animations, Pokémon icons |
-| Battle view | Show or hide your moves, opponent threats, likely sets, field and teams |
-| Controls | Alt+1–4 move hotkeys, Alt+T collapse. Escape always stops automated play. |
+| Gladion engine | Use Gladion, allow Tera plays, calculator fallback when offline, response timeout, minimum confidence, ranked actions shown, compare with calculator, position eval, connection test |
+| Battle overlay | On or off, each of the seven parts above, opacity, size |
+| Theme | Cosmic, Midnight, Aurora, Sakura, Abyss and Obsidian, eight accent colours or your own, accent follows theme |
+| Particles | On or off, style (embers, stardust, wisps, petals, bubbles, sparks or fireflies), amount, speed, twinkling stars, shooting stars, soft glow |
+| Panel | Density, snap side, width, scale, opacity, frosted glass, animations, Pokémon icons, collapse outside battles |
+| Battle view | Show or hide your moves, threats, likely sets, field and teams |
+| Automation | Think time and random extra delay |
+| Controls | Alt+1–4 moves, Alt+T collapse, Alt+O overlay. Escape always stops automated play. |
 
-Gladion's position eval is its value head, the expected outcome of the game from your side. It isn't a win percentage. Confidence is the share of Gladion's policy that went to its pick among the legal actions.
+Particles pause when the panel is collapsed, when the tab is hidden, or when animations are off.
+
+## Other models for OU, UU and RU
+
+Gladion is trained on Random Battle only, so MoveMaster doesn't use it in OU, UU or RU. These are the projects that could fill that gap, as of December 2026:
+
+- **[Foul Play](https://pmariglia.github.io/posts/foul-play)** is the strongest fit for OU. It's a search bot (Monte Carlo tree search over a Rust battle engine) that runs on a CPU and predicts sets from Smogon usage data. Its author reports 80% GXE and a 1879 peak in Gen 9 OU, and 88% GXE in Gen 9 Random Battle. UU and RU aren't listed. It's a whole bot that plays on its own account, so using it here would mean running its engine locally and asking it for a move each turn, the way Gladion's server works now.
+- **[Metamon](https://arxiv.org/abs/2504.04395)** (UT Austin) trains transformer policies from human replays. Its paper covers Gens 1–4 OU, UU, NU and Ubers, with its best agents in roughly the top 10% of players. The authors say Gen 9 OU was added later. Its models are Apache-2.0. A Gen 9 OU harness for its Kakuna checkpoint needs a CUDA GPU with FlashAttention-2. An RTX 3080 meets that, but nobody has published Gen 9 OU results for it yet.
+- **[PokéChamp](https://arxiv.org/abs/2503.04094)** pairs a language model with minimax search in Gen 9 OU. It reached roughly 1300–1500 Elo, but lost about a third of its ladder games to the turn timer, and it needs GPT-4o or a local Llama model. It's too slow for a live assistant.
+
+None of the three has a ready Gen 9 UU or RU model. For those tiers, the calculator with Smogon sets is the practical option for now.
 
 ## Building
 
 In `source`: `npm ci`, then
 `npx esbuild ui.js --bundle --target=chrome115 --outfile=../extension/scout.js`.
-Tests: `node test.cjs`, `node multi.cjs`, `node tactical.cjs`, `node gladion.cjs` and `node settings.cjs`.
+Tests: `node test.cjs`, `node multi.cjs`, `node tactical.cjs`, `node gladion.cjs`, `node settings.cjs`, `node migrate.cjs` and `node modes.cjs`.
 
 See [README.txt](README.txt) for controls, auto-play rules and how it works.

@@ -14,8 +14,8 @@
       "use strict";
       exports.__esModule = true;
       exports.extend = exports.assignWithout = exports.error = exports.toID = void 0;
-      function toID(text) {
-        var lcase = ("" + text).toLowerCase();
+      function toID(text2) {
+        var lcase = ("" + text2).toLowerCase();
         if (lcase === "flab\xE9b\xE9") {
           return "flabebe";
         }
@@ -20859,7 +20859,7 @@
           maxD = [maxDamage];
         }
         var recovery = [0, 0];
-        var text = "";
+        var text2 = "";
         var ignoresShellBell = gen.num === 3 && move.named("Doom Desire", "Future Sight");
         if (attacker.hasItem("Shell Bell") && !ignoresShellBell) {
           for (var i = 0; i < minD.length; i++) {
@@ -20898,12 +20898,12 @@
           }
         }
         if (recovery[1] === 0)
-          return { recovery, text };
+          return { recovery, text: text2 };
         var minHealthRecovered = toDisplay(notation, recovery[0], attacker.maxHP());
         var maxHealthRecovered = toDisplay(notation, recovery[1], attacker.maxHP());
         var change = recovery[0] > 0 ? "recovered" : "lost";
-        text = "".concat(minHealthRecovered, " - ").concat(maxHealthRecovered).concat(notation, " ").concat(change);
-        return { recovery, text };
+        text2 = "".concat(minHealthRecovered, " - ").concat(maxHealthRecovered).concat(notation, " ").concat(change);
+        return { recovery, text: text2 };
       }
       exports.getRecovery = getRecovery;
       function getRecoil(gen, attacker, defender, move, damage, notation) {
@@ -20912,7 +20912,7 @@
         }
         var _a = __read((0, result_1.damageRange)(damage), 2), min = _a[0], max = _a[1];
         var recoil = [0, 0];
-        var text = "";
+        var text2 = "";
         var damageOverflow = min > defender.curHP() || max > defender.curHP();
         if (move.recoil) {
           var mod = move.recoil[0] / move.recoil[1] * 100;
@@ -20926,7 +20926,7 @@
           }
           if (!attacker.hasAbility("Rock Head")) {
             recoil = [minRecoilDamage, maxRecoilDamage];
-            text = "".concat(minRecoilDamage, " - ").concat(maxRecoilDamage).concat(notation, " recoil damage");
+            text2 = "".concat(minRecoilDamage, " - ").concat(maxRecoilDamage).concat(notation, " recoil damage");
           }
         } else if (move.hasCrashDamage) {
           var genMultiplier = gen.num === 2 ? 12.5 : gen.num === 0 || gen.num >= 3 ? 50 : 1;
@@ -20942,7 +20942,7 @@
           switch (gen.num) {
             case 1:
               recoil = toDisplay(notation, 1, attacker.maxHP());
-              text = "1hp damage on miss";
+              text2 = "1hp damage on miss";
               break;
             case 2:
             case 3:
@@ -20951,29 +20951,29 @@
                 if (gen.num === 4) {
                   var gen4CrashDamage = Math.floor(defender.maxHP() * 0.5 / attacker.maxHP() * 100);
                   recoil = notation === "%" ? gen4CrashDamage : Math.floor(gen4CrashDamage / 100 * 48);
-                  text = "".concat(gen4CrashDamage, "% crash damage");
+                  text2 = "".concat(gen4CrashDamage, "% crash damage");
                 } else {
                   recoil = 0;
-                  text = "no crash damage on Ghost types";
+                  text2 = "no crash damage on Ghost types";
                 }
               } else {
-                text = "".concat(minRecoilDamage, " - ").concat(maxRecoilDamage).concat(notation, " crash damage on miss");
+                text2 = "".concat(minRecoilDamage, " - ").concat(maxRecoilDamage).concat(notation, " crash damage on miss");
               }
               break;
             default:
               recoil = notation === "%" ? 24 : 50;
-              text = "50% crash damage";
+              text2 = "50% crash damage";
           }
         } else if (move.struggleRecoil) {
           recoil = notation === "%" ? 12 : 25;
-          text = "25% struggle damage";
+          text2 = "25% struggle damage";
           if (gen.num === 4)
-            text += " (rounded down)";
+            text2 += " (rounded down)";
         } else if (move.mindBlownRecoil) {
           recoil = notation === "%" ? 24 : 50;
-          text = "50% recoil damage";
+          text2 = "50% recoil damage";
         }
-        return { recoil, text };
+        return { recoil, text: text2 };
       }
       exports.getRecoil = getRecoil;
       function getKOChance(gen, attacker, defender, move, field, damageObj, err) {
@@ -21011,36 +21011,36 @@
             multipleTurns = false;
           }
           var KOTurnText = n === 1 ? "OHKO" : multipleTurns ? "KO in ".concat(n, " turns") : "".concat(n, "HKO");
-          var text = qualifier;
+          var text2 = qualifier;
           var chance2 = void 0;
           if (chanceWithoutEot === void 0 || chanceWithEot2 === void 0) {
-            text += "possible ".concat(KOTurnText);
+            text2 += "possible ".concat(KOTurnText);
           } else if (chanceWithoutEot + chanceWithEot2 === 0) {
             chance2 = 0;
-            text += "not a KO";
+            text2 += "not a KO";
           } else if (chanceWithoutEot === 1) {
             chance2 = chanceWithoutEot;
-            text = "guaranteed ";
-            text += "OHKO".concat(hazardsText);
+            text2 = "guaranteed ";
+            text2 += "OHKO".concat(hazardsText);
           } else if (chanceWithoutEot > 0) {
             chance2 = chanceWithEot2;
             if (chanceWithEot2 === 1) {
-              text += "".concat(roundChance(chanceWithoutEot), "% chance to ").concat(KOTurnText).concat(hazardsText, " ") + "(guaranteed ".concat(KOTurnText).concat(afterTextNoHazards, ")");
+              text2 += "".concat(roundChance(chanceWithoutEot), "% chance to ").concat(KOTurnText).concat(hazardsText, " ") + "(guaranteed ".concat(KOTurnText).concat(afterTextNoHazards, ")");
             } else if (chanceWithEot2 > chanceWithoutEot) {
-              text += "".concat(roundChance(chanceWithoutEot), "% chance to ").concat(KOTurnText).concat(hazardsText, " ") + "(".concat(qualifier).concat(roundChance(chanceWithEot2), "% chance to ") + "".concat(KOTurnText).concat(afterTextNoHazards, ")");
+              text2 += "".concat(roundChance(chanceWithoutEot), "% chance to ").concat(KOTurnText).concat(hazardsText, " ") + "(".concat(qualifier).concat(roundChance(chanceWithEot2), "% chance to ") + "".concat(KOTurnText).concat(afterTextNoHazards, ")");
             } else if (chanceWithoutEot > 0) {
-              text += "".concat(roundChance(chanceWithoutEot), "% chance to ").concat(KOTurnText).concat(hazardsText);
+              text2 += "".concat(roundChance(chanceWithoutEot), "% chance to ").concat(KOTurnText).concat(hazardsText);
             }
           } else if (chanceWithoutEot === 0) {
             chance2 = chanceWithEot2;
             if (chanceWithEot2 === 1) {
-              text = "guaranteed ";
-              text += "".concat(KOTurnText).concat(afterText);
+              text2 = "guaranteed ";
+              text2 += "".concat(KOTurnText).concat(afterText);
             } else if (chanceWithEot2 > 0) {
-              text += "".concat(roundChance(chanceWithEot2), "% chance to ").concat(KOTurnText).concat(afterText);
+              text2 += "".concat(roundChance(chanceWithEot2), "% chance to ").concat(KOTurnText).concat(afterText);
             }
           }
-          return { chance: chance2, n, text };
+          return { chance: chance2, n, text: text2 };
         }
         if (move.timesUsed === 1 && move.timesUsedWithMetronome === 1 || move.isZ) {
           var chance = computeKOChance(damage, defender.curHP() - hazards.damage, 0, 1, 1, defender.maxHP(), 0);
@@ -21529,11 +21529,11 @@
         } else if (arr.length === 2) {
           return arr[0] + " and " + arr[1];
         } else {
-          var text = "";
+          var text2 = "";
           for (var i = 0; i < arr.length - 1; i++) {
-            text += arr[i] + ", ";
+            text2 += arr[i] + ", ";
           }
-          return text + "and " + arr[arr.length - 1];
+          return text2 + "and " + arr[arr.length - 1];
         }
       }
       function appendIfSet(str, toAppend) {
@@ -26070,18 +26070,32 @@
       var db2 = require_sets();
       var gen = Generations.get(9);
       var index = new Map(Object.keys(db2).map((n) => [id2(n), n]));
+      var indexes = /* @__PURE__ */ new WeakMap();
+      function find2(book, n) {
+        if (!book || book === db2) return lookup2(n);
+        let ix = indexes.get(book);
+        if (!ix) {
+          ix = new Map(Object.keys(book).map((k) => [id2(k), k]));
+          indexes.set(book, ix);
+        }
+        return ix.get(id2(n)) || ix.get(id2(norm("species", n))) || ix.get(id2(String(n).split("-")[0]));
+      }
       var lookup2 = (n) => index.get(id2(n)) || index.get({ sinistchamasterpiece: "sinistcha", keldeo: "keldeoresolute", mimikyubusted: "mimikyu", eiscuenoice: "eiscue", palafinhero: "palafin", wishiwashischool: "wishiwashi", terapagosterastal: "terapagos", terapagosstellar: "terapagos", zoroarkhisui: "zoroarkhisui" }[id2(n)]);
       var norm = (type, x) => gen[type].get(id2(x))?.name || x || "";
       var fmt = (m) => norm("moves", m);
       var has = (a, x) => a.some((v) => id2(v) === id2(x));
-      function filter(p) {
-        const d = db2[lookup2(p.name)];
+      function filter(p, book = db2) {
+        const d = book[find2(book, p.name)];
         if (!d) return [];
         return d.sets.filter((r) => p.moves.every((m) => has(r.moves, m)) && (!p.initialItem || has(r.items, p.initialItem)) && (!p.ability || has(r.abilities, p.ability)) && (!p.tera || has(r.tera, p.tera)));
       }
-      function build(p, item, ability) {
-        const name = norm("species", p.name), level = p.level || db2[lookup2(p.name)]?.level;
-        const opts = { level, nature: "Serious", evs: { hp: 85, atk: 85, def: 85, spa: 85, spd: 85, spe: 85 }, boosts: p.boosts || {}, status: p.status || "", item: item || void 0, ability: ability || "No Ability", teraType: p.tera || void 0 };
+      function build(p, item, ability, spread, book = db2) {
+        const name = norm("species", p.name), level = p.level || book[find2(book, p.name)]?.level || 100;
+        const evs = { hp: 85, atk: 85, def: 85, spa: 85, spd: 85, spe: 85 };
+        if (spread?.evs) {
+          for (const k of Object.keys(evs)) evs[k] = Math.max(0, Math.min(252, Number(spread.evs[k]) || 0));
+        }
+        const opts = { level, nature: spread?.nature || "Serious", evs, boosts: p.boosts || {}, status: p.status || "", item: item || void 0, ability: ability || "No Ability", teraType: p.tera || void 0 };
         if (p.stats) for (const k of ["atk", "def", "spa", "spd", "spe"]) {
           const b = gen.species.get(id2(name))?.baseStats[k];
           if (!p.stats[k] || !b) continue;
@@ -26099,14 +26113,19 @@
         return { isReflect: !!c.reflect, isLightScreen: !!c.lightscreen, isAuroraVeil: !!c.auroraveil, isTailwind: !!c.tailwind };
       }
       function analyze2(x) {
-        const { me, foe } = x, roles = filter(foe), scenarios = [];
+        const book = x.book || db2;
+        const { me, foe } = x, roles = filter(foe, book), scenarios = [];
         const field = new Field({ weather: x.weather, terrain: x.terrain, attackerSide: side(x.ours), defenderSide: side(x.theirs) });
         const a = build(me, me.item, me.ability);
         for (const r of roles.length ? roles : [{ items: [""], abilities: [""] }])
           for (const i of foe.itemGone ? [""] : foe.item ? [foe.item] : r.items)
             for (const b of foe.ability ? [foe.ability] : r.abilities) {
-              const item = i === "\u2014" ? "" : i;
-              if (!scenarios.some((p) => p.item === item && p.ability === b)) scenarios.push(build(foe, item, b));
+              const item = i === "\u2014" ? "" : i, spread = r.evs ? { evs: r.evs, nature: r.nature } : null;
+              if (!scenarios.some((p) => p.item === item && p.ability === b && p._spread === spread)) {
+                const pk = build(foe, item, b, spread, book);
+                pk._spread = spread;
+                scenarios.push(pk);
+              }
             }
         const speed = (p, s) => getFinalSpeed(gen, p, field, s);
         const speeds = [...new Set(scenarios.map((p) => speed(p, field.defenderSide)))].sort((a2, b) => a2 - b);
@@ -26131,7 +26150,7 @@
         const inc = [.../* @__PURE__ */ new Set([...foe.moves, ...roles.flatMap((r) => r.moves)])];
         return { roles, mine, speeds, attacks: me.moves.map((m) => [m, damage(m, false)]), incoming: inc.map((m) => [m, damage(m, true)]) };
       }
-      module.exports = { db: db2, lookup: lookup2, analyze: analyze2, filter, fmt, norm, id: id2 };
+      module.exports = { db: db2, lookup: lookup2, find: find2, analyze: analyze2, filter, fmt, norm, id: id2 };
     }
   });
 
@@ -26141,15 +26160,17 @@
       var { db: db2, lookup: lookup2, norm, fmt, id: id2 } = require_core();
       var percent = (p) => p?.fainted || p?.status === "fnt" || /^0(?: |$)/.test(p?.condition || "") ? 0 : p?.maxhp ? Math.ceil(100 * p.hp / p.maxhp) : 100;
       var name = (p) => p?.speciesForme || p?.species?.name || p?.details?.split(",")[0] || p?.name || "";
+      var defaultLevel = (n) => db2[lookup2(n)]?.level;
       function roster(p, s) {
         const n = name(p) || name(s), tera = p?.terastallized || s?.terastallized;
         const item = norm("items", s ? s.item : p?.item), ability = norm("abilities", s?.ability || s?.baseAbility || p?.ability || p?.baseAbility);
         const hpData = s?.condition?.match(/^(\d+)\/(\d+)/);
         const curhp = Number(hpData?.[1] ?? p?.hp), maxhp = Number(hpData?.[2] ?? p?.maxhp);
-        return { name: n, curhp, maxhp, full: maxhp ? curhp === maxhp : void 0, sub: !!p?.volatiles?.substitute, level: p?.level || Number(s?.details?.match(/, L(\d+)/)?.[1]) || db2[lookup2(n)]?.level, hp: maxhp ? Math.ceil(100 * curhp / maxhp) : percent(p || s), status: p?.status || s?.status || "", boosts: { ...p?.boosts }, tera: typeof tera === "string" ? tera : "", item, initialItem: p?.prevItem || item, itemGone: !!p?.prevItem && !item, ability, stats: s?.stats, moves: s ? (s.moves || []).map(fmt) : [...new Set((p?.moveTrack || []).map((x) => x[0]).filter((m) => m && !m.startsWith("*")).map(fmt))] };
+        return { name: n, curhp, maxhp, full: maxhp ? curhp === maxhp : void 0, sub: !!p?.volatiles?.substitute, level: p?.level || Number(s?.details?.match(/, L(\d+)/)?.[1]) || defaultLevel(n), hp: maxhp ? Math.ceil(100 * curhp / maxhp) : percent(p || s), status: p?.status || s?.status || "", boosts: { ...p?.boosts }, tera: typeof tera === "string" ? tera : "", item, initialItem: p?.prevItem || item, itemGone: !!p?.prevItem && !item, ability, stats: s?.stats, moves: s ? (s.moves || []).map(fmt) : [...new Set((p?.moveTrack || []).map((x) => x[0]).filter((m) => m && !m.startsWith("*")).map(fmt))] };
       }
       var conditions = (side) => Object.fromEntries(Object.entries(side?.sideConditions || {}).map(([k, v]) => [k, v?.[1] || 1]));
-      function read2(room, el) {
+      function read2(room, el, random = true) {
+        defaultLevel = random ? (n) => db2[lookup2(n)]?.level : () => 100;
         const b = room?.battle, req = room?.request || room?.battle?.request;
         if (!b) return null;
         const near = b.nearSide || b.mySide, far = b.farSide || b.yourSide;
@@ -26513,29 +26534,59 @@
       var roomFor2 = (id2) => window.app?.rooms?.[id2] || window.PS?.rooms?.[id2];
       var finished2 = (r) => !!(r?.battleEnded || r?.battle?.ended);
       var playing = (r) => !!(r?.request?.side?.pokemon?.length || r?.battle?.request?.side?.pokemon?.length || r?.side === "p1" || r?.side === "p2");
-      var rooms = () => [...document.querySelectorAll('[id^="room-battle-gen9randombattle-"]')].map((el) => el.id.slice(5));
+      var toID = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      var roomsFor = (format) => [...document.querySelectorAll('[id^="room-battle-' + format + '-"]')].map((el) => el.id.slice(5));
+      function teamFor(format, name) {
+        const teams = (window.Storage?.teams || []).filter((t) => t && t.format === format);
+        return name ? teams.find((t) => toID(t.name) === toID(name)) : teams[0];
+      }
       var Session2 = class {
-        constructor(limit, width) {
+        constructor(limit, width, o = {}) {
           this.limit = limit;
           this.width = width;
           this.live = /* @__PURE__ */ new Map();
           this.done = /* @__PURE__ */ new Set();
+          this.format = o.format || "gen9randombattle";
+          this.label = o.label || "Gen 9 Random Battle";
+          this.mode = o.mode || "ladder";
+          this.random = o.random ?? /random/.test(this.format);
+          this.target = toID(o.target);
+          this.allow = new Set(String(o.allow || "").split(/[,;\n]+/).map(toID).filter(Boolean));
+          this.teamName = o.team || "";
           this.next = 0;
           this.pending = false;
           this.focus = "";
           this.since = 0;
           this.count = 0;
-          for (const id2 of rooms()) if (finished2(roomFor2(id2))) this.done.add(id2);
+          this.gone = 0;
+          for (const id2 of this.rooms()) if (finished2(roomFor2(id2))) this.done.add(id2);
+        }
+        rooms() {
+          return roomsFor(this.format);
         }
         summary() {
-          return this.count + " / " + (this.limit === Infinity ? "\u221E" : this.limit) + " completed \xB7 " + this.live.size + " active" + (this.pending ? " \xB7 searching" : "");
+          return this.count + " / " + (this.limit === Infinity ? "\u221E" : this.limit) + " completed \xB7 " + this.live.size + " active" + (this.pending ? this.mode === "ladder" ? " \xB7 searching" : this.mode === "challenge" ? " \xB7 challenge sent" : " \xB7 accepting" : "");
         }
         cancel() {
-          if (this.pending) document.querySelector("#room- button[name=cancelSearch]")?.click();
+          if (this.pending) {
+            if (this.mode === "ladder") document.querySelector("#room- button[name=cancelSearch]")?.click();
+            if (this.mode === "challenge" && this.target) window.app?.send?.("/cancelchallenge " + this.target);
+          }
           this.pending = false;
         }
+        // Sends the right team first, as Showdown's own Accept and Challenge buttons do.
+        send(command) {
+          const app = window.app;
+          if (!app?.send || !app.sendTeam) return "Challenges need the classic Showdown client.";
+          let team = null;
+          if (!this.random) {
+            team = teamFor(this.format, this.teamName);
+            if (!team) return "No " + this.format + " team" + (this.teamName ? " named " + this.teamName : "") + " in your Teambuilder.";
+          }
+          app.sendTeam(team, () => app.send(command));
+        }
         update(now, visibleId, blocked) {
-          const ids = rooms();
+          const ids = this.rooms();
           for (const [id2, st] of this.live) {
             const r = roomFor2(id2);
             if (finished2(r)) {
@@ -26559,15 +26610,49 @@
             this.next = now + 1500;
           }
           if (this.pending && now >= this.deadline) {
-            this.cancel();
-            this.halted = true;
+            if (this.mode === "accept") {
+              this.pending = false;
+              this.next = now + 1500;
+            } else {
+              this.cancel();
+              this.halted = true;
+            }
           }
           if (this.halted && !this.live.size) return { stop: "Search timed out. Check Showdown before restarting." };
           const home = document.getElementById("room-"), btn = home?.querySelector("button[name=search]");
           const format = home?.querySelector("button[name=format],select[name=format]");
           const other = Object.entries(window.app?.rooms || {}).some(([k, r]) => k.startsWith("battle-") && !ids.includes(k) && playing(r) && !finished2(r));
-          if (!blocked && !other && !this.pending && !this.halted && now >= this.next && this.live.size < this.width && this.count + this.live.size < this.limit) {
-            if (format?.value !== "gen9randombattle") this.notice = "Select Gen 9 Random Battle on Home.";
+          const room = window.app?.rooms?.[""];
+          if (this.pending && this.mode === "challenge") {
+            const waiting = toID(room?.challengeTo?.to) === this.target;
+            if (waiting) this.gone = 0;
+            else if (now - this.sentAt > 4e3) {
+              if (!this.gone) this.gone = now;
+              else if (now - this.gone > 2500) return { stop: "The challenge to " + this.target + " was declined or cancelled." };
+            }
+          }
+          const canStart = !blocked && !other && !this.pending && !this.halted && now >= this.next && this.live.size < this.width && this.count + this.live.size < this.limit;
+          if (canStart && this.mode === "accept") {
+            const from = Object.entries(room?.challengesFrom || {}).find(([uid, f]) => f === this.format && (!this.allow.size || this.allow.has(toID(uid))));
+            this.notice = from ? "" : "Waiting for a " + this.format + " challenge" + (this.allow.size ? " from your list" : "") + ".";
+            if (from) {
+              const err = this.send("/accept " + toID(from[0]));
+              if (err) return { stop: err };
+              this.pending = true;
+              this.deadline = now + 6e4;
+              this.notice = "Accepted " + from[0] + ".";
+            }
+          } else if (canStart && this.mode === "challenge") {
+            if (!this.target) return { stop: "Enter a username to challenge." };
+            const err = this.send("/challenge " + this.target + ", " + this.format);
+            if (err) return { stop: err };
+            this.pending = true;
+            this.sentAt = now;
+            this.gone = 0;
+            this.deadline = now + 3e5;
+            this.notice = "Challenged " + this.target + ".";
+          } else if (canStart) {
+            if (format?.value !== this.format) this.notice = "Select " + this.label + " on Home.";
             else if (btn && !btn.disabled && !btn.classList.contains("disabled") && /Battle!/.test(btn.textContent) && !home.querySelector("[name=cancelSearch]")) {
               this.notice = "";
               this.pending = true;
@@ -26599,25 +26684,119 @@
           return {};
         }
       };
-      module.exports = { Session: Session2, roomFor: roomFor2, finished: finished2 };
+      module.exports = { Session: Session2, roomFor: roomFor2, finished: finished2, roomsFor, teamFor, toID };
+    }
+  });
+
+  // leads.js
+  var require_leads = __commonJS({
+    "leads.js"(exports, module) {
+      var { analyze: analyze2 } = require_core();
+      var mid = (d) => {
+        const v = String(d || "").match(/\d+/g);
+        return v ? (+v[0] + Number(v[1] || v[0])) / 2 : 0;
+      };
+      function rankLeads2(x, foes) {
+        const out = [];
+        for (const [i, p] of (x.side || []).entries()) {
+          if (!p?.name || !p.hp) continue;
+          let total = 0, n = 0, faster = 0;
+          for (const f of foes) {
+            try {
+              const a = analyze2({ ...x, me: { ...p, boosts: {} }, foe: { name: f, hp: 100, moves: [], boosts: {} }, ours: {}, theirs: {}, field: [] });
+              const hit = Math.max(0, ...a.attacks.map(([, d]) => mid(d)));
+              const take = Math.max(0, ...a.incoming.map(([, d]) => mid(d)));
+              if (a.mine > Math.max(...a.speeds)) faster++;
+              total += Math.min(100, hit) - Math.min(100, take) * 0.8;
+              n++;
+            } catch {
+            }
+          }
+          if (n) out.push({ pos: i, name: p.name, score: total / n + faster * 4 / n, why: "Best average matchup into their team (" + Math.round(total / n) + ")" });
+        }
+        return out.sort((a, b) => b.score - a.score);
+      }
+      module.exports = { rankLeads: rankLeads2 };
+    }
+  });
+
+  // smogon.js
+  var require_smogon = __commonJS({
+    "smogon.js"(exports, module) {
+      var list = (v) => v == null ? [] : (Array.isArray(v) ? v : [v]).flat(3).filter((x) => typeof x === "string" && x.length < 40);
+      var first = (v) => Array.isArray(v) ? first(v[0]) : v;
+      var STAT = { hp: "HP", atk: "Atk", def: "Def", spa: "SpA", spd: "SpD", spe: "Spe" };
+      function spread(evs) {
+        const e = first(evs);
+        if (!e || typeof e !== "object") return void 0;
+        const out = {};
+        for (const k of Object.keys(STAT)) if (Number.isFinite(+e[k])) out[k] = Math.max(0, Math.min(252, +e[k]));
+        return Object.keys(out).length ? out : void 0;
+      }
+      function convert2(json) {
+        const out = {};
+        if (!json || typeof json !== "object") return out;
+        for (const [species, sets] of Object.entries(json)) {
+          if (!sets || typeof sets !== "object" || species.length > 40) continue;
+          const entries = Object.entries(sets).filter(([, s]) => s && typeof s === "object").slice(0, 12);
+          if (!entries.length) continue;
+          const pct = Math.round(1e3 / entries.length) / 10;
+          out[species] = { level: 100, watch: "", sets: entries.map(([name, s]) => {
+            const moves = list(s.moves), items = list(s.item), abilities = list(s.ability), tera = list(s.teratypes ?? s.teraType ?? s.teratype);
+            const evs = spread(s.evs), nature = typeof first(s.nature) === "string" ? first(s.nature) : void 0;
+            const ev = evs ? Object.entries(evs).filter(([, v]) => v).map(([k, v]) => v + " " + STAT[k]).join(" / ") : "";
+            const detail = [moves.join(", "), [items.length && "Item: " + items.join(" / "), abilities.length && "Ability: " + abilities.join(" / "), nature && "Nature: " + nature, ev && "EVs: " + ev, tera.length && "Tera: " + tera.join(" / ")].filter(Boolean).join(" \xB7 ")].filter(Boolean).join("\n");
+            return { role: String(name).slice(0, 48), pct, moves, items: items.length ? items : [""], abilities: abilities.length ? abilities : [""], tera, evs, nature, detail };
+          }) };
+        }
+        return out;
+      }
+      module.exports = { convert: convert2 };
     }
   });
 
   // settings.js
   var require_settings = __commonJS({
     "settings.js"(exports, module) {
-      var KEY = "turnscout.settings.v3";
+      var KEY = "movemaster.settings.v1";
+      var LEGACY = ["turnscout.settings.v3"];
       var ACCENTS = {
+        cosmic: ["#ff7a1a", "#ffc15e"],
         mint: ["#5ef2c4", "#38b6ff"],
         aqua: ["#4cc9ff", "#7b6cff"],
         violet: ["#a78bfa", "#f472b6"],
-        ember: ["#ff8a4c", "#ff4d6d"],
+        ember: ["#ff5f45", "#ff2d6f"],
         gold: ["#ffd166", "#ff9f43"],
         rose: ["#ff7eb6", "#a78bfa"],
         lime: ["#b8f35a", "#2dd4bf"]
       };
-      var THEMES = ["midnight", "obsidian", "aurora"];
-      var DENSITY = ["cozy", "compact"];
+      var THEMES = {
+        cosmic: { label: "Cosmic", particles: "embers", accent: "cosmic" },
+        midnight: { label: "Midnight", particles: "motes", accent: "aqua" },
+        aurora: { label: "Aurora", particles: "wisps", accent: "violet" },
+        sakura: { label: "Sakura", particles: "petals", accent: "rose" },
+        abyss: { label: "Abyss", particles: "bubbles", accent: "mint" },
+        obsidian: { label: "Obsidian", particles: "sparks", accent: "gold" }
+      };
+      var PARTICLES = ["auto", "embers", "motes", "wisps", "petals", "bubbles", "sparks", "fireflies"];
+      var FORMATS2 = {
+        gen9randombattle: { label: "Random Battle", random: true },
+        gen9ou: { label: "OU", random: false },
+        gen9uu: { label: "UU", random: false },
+        gen9ru: { label: "RU", random: false }
+      };
+      var MODES = ["ladder", "accept", "challenge"];
+      var ENUMS = {
+        theme: Object.keys(THEMES),
+        density: ["cozy", "compact"],
+        particleStyle: PARTICLES,
+        format: Object.keys(FORMATS2),
+        mode: MODES,
+        dock: ["right", "left"],
+        tab: ["battle", "bot", "dex", "log", "settings"],
+        accent: [...Object.keys(ACCENTS), "custom"],
+        lead: ["auto", "first"]
+      };
       var defaults = {
         // Engine
         neural: true,
@@ -26628,55 +26807,91 @@
         showCalc: true,
         ranks: 3,
         showEval: true,
+        // Play
+        format: "gen9randombattle",
+        mode: "ladder",
+        challengeName: "",
+        acceptFrom: "",
+        teamName: "",
+        lead: "auto",
         // Automation
         thinkMs: 450,
         jitter: 0,
         // Display
-        theme: "midnight",
-        accent: "mint",
+        theme: "cosmic",
+        accent: "cosmic",
         customAccent: "",
-        width: 372,
+        linkAccent: true,
+        width: 376,
         scale: 100,
         opacity: 94,
         blur: true,
         density: "cozy",
         motion: true,
         sprites: true,
+        dock: "right",
+        autoHide: false,
         sections: { moves: true, threats: true, sets: true, field: true, teams: true },
+        // Particles
+        particles: true,
+        particleStyle: "auto",
+        particleDensity: 60,
+        particleSpeed: 50,
+        stars: true,
+        shooting: true,
+        glow: true,
+        // Overlay on the battle itself
+        overlay: true,
+        overlayOpacity: 96,
+        overlayScale: 100,
+        ov: { damage: true, pick: true, ranks: true, foe: true, speed: true, threat: true, switches: true },
         // Controls
         hotkeys: true,
         toggleKey: true,
+        overlayKey: true,
         // Remembered state
         botName: "",
         pos: null,
         collapsed: false,
         tab: "battle"
       };
-      var ranges = { timeout: [800, 6e3], minConfidence: [0, 90], ranks: [1, 6], thinkMs: [300, 6e3], jitter: [0, 4e3], width: [300, 520], scale: [80, 130], opacity: [60, 100] };
+      var ranges = {
+        timeout: [800, 6e3],
+        minConfidence: [0, 90],
+        ranks: [1, 6],
+        thinkMs: [300, 6e3],
+        jitter: [0, 4e3],
+        width: [300, 560],
+        scale: [80, 130],
+        opacity: [60, 100],
+        particleDensity: [5, 100],
+        particleSpeed: [5, 100],
+        overlayOpacity: [40, 100],
+        overlayScale: [80, 140]
+      };
+      var NESTED = ["sections", "ov"];
       var clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, Math.round(v)));
+      var clean = (v, n = 64) => String(v).replace(/[\u0000-\u001f<>]/g, "").slice(0, n);
       function sanitize(raw) {
         const out = JSON.parse(JSON.stringify(defaults));
         if (!raw || typeof raw !== "object") return out;
         for (const k of Object.keys(defaults)) {
           const d = defaults[k], v = raw[k];
           if (v === void 0) continue;
-          if (k === "sections") {
+          if (NESTED.includes(k)) {
             if (v && typeof v === "object") {
-              for (const s of Object.keys(d)) if (typeof v[s] === "boolean") out.sections[s] = v[s];
+              for (const s of Object.keys(d)) if (typeof v[s] === "boolean") out[k][s] = v[s];
             }
           } else if (k === "pos") {
             if (v && Number.isFinite(v.top) && Number.isFinite(v.right)) out.pos = { top: Math.max(0, v.top), right: Math.max(0, v.right) };
           } else if (typeof d === "number") {
-            if (Number.isFinite(+v)) out[k] = ranges[k] ? clamp(+v, ranges[k]) : +v;
+            if (v !== null && v !== "" && Number.isFinite(+v)) out[k] = ranges[k] ? clamp(+v, ranges[k]) : +v;
           } else if (typeof d === "boolean") {
             if (typeof v === "boolean") out[k] = v;
           } else if (typeof v === "string") {
-            if (k === "theme" && !THEMES.includes(v)) continue;
-            if (k === "accent" && !ACCENTS[v] && v !== "custom") continue;
-            if (k === "density" && !DENSITY.includes(v)) continue;
+            if (ENUMS[k] && !ENUMS[k].includes(v)) continue;
             if (k === "customAccent" && v && !/^#[0-9a-f]{6}$/i.test(v)) continue;
-            if (k === "tab" && !["battle", "bot", "dex", "log", "settings"].includes(v)) continue;
-            out[k] = v.slice(0, 64);
+            out[k] = k === "acceptFrom" ? clean(v, 400) : clean(v, 64);
           }
         }
         return out;
@@ -26689,11 +26904,23 @@
         }
       }
       function load() {
+        const ls = store();
         try {
-          return sanitize(JSON.parse(store()?.getItem(KEY) || "null"));
+          const raw = ls?.getItem(KEY);
+          if (raw) return sanitize(JSON.parse(raw));
+          for (const k of LEGACY) {
+            const old = ls?.getItem(k);
+            if (old) {
+              const o = JSON.parse(old);
+              delete o.theme;
+              delete o.accent;
+              delete o.width;
+              return sanitize(o);
+            }
+          }
         } catch {
-          return sanitize(null);
         }
+        return sanitize(null);
       }
       var listeners = /* @__PURE__ */ new Set();
       var current2 = load();
@@ -26701,7 +26928,9 @@
         return current2;
       }
       function set(patch) {
-        current2 = sanitize({ ...current2, ...patch, sections: { ...current2.sections, ...patch.sections || {} } });
+        const next = { ...current2, ...patch };
+        for (const n of NESTED) next[n] = { ...current2[n], ...patch[n] || {} };
+        current2 = sanitize(next);
         try {
           store()?.setItem(KEY, JSON.stringify(current2));
         } catch {
@@ -26709,7 +26938,7 @@
         for (const fn of listeners) try {
           fn(current2);
         } catch (e) {
-          console.warn("TurnScout settings", e);
+          console.warn("MoveMaster settings", e);
         }
         return current2;
       }
@@ -26718,15 +26947,213 @@
         current2 = sanitize(null);
         return set(kept);
       }
+      function resetKeys(keys) {
+        const patch = {};
+        for (const k of keys) {
+          const [a, b] = k.split(".");
+          if (b) patch[a] = { ...patch[a] || {}, [b]: defaults[a][b] };
+          else patch[a] = JSON.parse(JSON.stringify(defaults[a]));
+        }
+        return set(patch);
+      }
       function on(fn) {
         listeners.add(fn);
         return () => listeners.delete(fn);
       }
       function accent(s = current2) {
         if (s.accent === "custom" && s.customAccent) return [s.customAccent, s.customAccent];
-        return ACCENTS[s.accent] || ACCENTS.mint;
+        return ACCENTS[s.accent] || ACCENTS.cosmic;
       }
-      module.exports = { get, set, reset, on, sanitize, defaults, accent, ACCENTS, THEMES, ranges, KEY };
+      function particleStyle(s = current2) {
+        return s.particleStyle === "auto" ? THEMES[s.theme]?.particles || "embers" : s.particleStyle;
+      }
+      module.exports = { get, set, reset, resetKeys, on, sanitize, defaults, accent, particleStyle, ACCENTS, THEMES, FORMATS: FORMATS2, MODES, PARTICLES, ranges, KEY, LEGACY };
+    }
+  });
+
+  // particles.js
+  var require_particles = __commonJS({
+    "particles.js"(exports, module) {
+      var TAU = Math.PI * 2;
+      var rand = (a, b) => a + Math.random() * (b - a);
+      function hexRgb(h) {
+        const m = /^#?([0-9a-f]{6})$/i.exec(h || "");
+        if (!m) return [255, 140, 60];
+        const n = parseInt(m[1], 16);
+        return [n >> 16 & 255, n >> 8 & 255, n & 255];
+      }
+      var rgba = (c, a) => "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")";
+      var STYLES = {
+        embers: { count: 46, spawn: (w, h) => ({ x: rand(0, w), y: rand(0, h), r: rand(0.6, 2.1), vx: rand(-4, 4), vy: rand(-14, -5), life: rand(5, 11), sway: rand(0, TAU) }), glow: 3.2, flicker: true, wrapY: "up" },
+        motes: { count: 54, spawn: (w, h) => ({ x: rand(0, w), y: rand(0, h), r: rand(0.5, 1.5), vx: rand(-5, 5), vy: rand(-4, 4), life: rand(7, 14), sway: rand(0, TAU) }), glow: 2, wrapY: "any" },
+        wisps: { count: 12, spawn: (w, h) => ({ x: rand(0, w), y: rand(0, h), r: rand(18, 44), vx: rand(3, 9) * (Math.random() < 0.5 ? -1 : 1), vy: rand(-2, 2), life: rand(10, 18), sway: rand(0, TAU) }), soft: true, wrapY: "any" },
+        petals: { count: 20, spawn: (w, h) => ({ x: rand(-20, w), y: rand(-h, h), r: rand(2.4, 4.4), vx: rand(5, 12), vy: rand(8, 16), life: rand(9, 16), sway: rand(0, TAU), rot: rand(0, TAU), spin: rand(-1.2, 1.2) }), petal: true, wrapY: "down" },
+        bubbles: { count: 22, spawn: (w, h) => ({ x: rand(0, w), y: rand(0, h), r: rand(1.5, 5), vx: 0, vy: rand(-16, -6), life: rand(8, 14), sway: rand(0, TAU) }), ring: true, wrapY: "up" },
+        sparks: { count: 30, spawn: (w, h) => ({ x: rand(0, w), y: rand(0, h), r: rand(0.5, 1.2), vx: rand(-10, 10), vy: rand(-10, 10), life: rand(2, 5), sway: rand(0, TAU) }), glow: 4, trail: true, wrapY: "any" },
+        fireflies: { count: 18, spawn: (w, h) => ({ x: rand(0, w), y: rand(0, h), r: rand(1, 2), vx: rand(-6, 6), vy: rand(-6, 6), life: rand(6, 12), sway: rand(0, TAU) }), glow: 6, wander: true, pulse: true, wrapY: "any" }
+      };
+      function create(canvas) {
+        const ctx = canvas.getContext?.("2d");
+        let opts = { style: "embers", density: 60, speed: 50, c1: "#ff7a1a", c2: "#ffc15e", stars: true, shooting: true, glow: true, running: false };
+        let w = 0, h = 0, dpr = 1, parts = [], stars = [], shoot = null, nextShoot = 0, raf = 0, last2 = 0, c1 = hexRgb(opts.c1), c2 = hexRgb(opts.c2);
+        function size() {
+          const cw = canvas.clientWidth, ch = canvas.clientHeight;
+          if (!cw || !ch) return false;
+          if (cw === w && ch === h) return true;
+          w = cw;
+          h = ch;
+          dpr = Math.min(2, window.devicePixelRatio || 1);
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          seed();
+          return true;
+        }
+        function seed() {
+          const st = STYLES[opts.style] || STYLES.embers;
+          const n = Math.round(st.count * opts.density / 60 * Math.max(0.5, w * h / (380 * 640)));
+          parts = Array.from({ length: Math.min(140, n) }, () => ({ ...st.spawn(w, h), age: rand(0, 6), hue: Math.random() }));
+          stars = opts.stars ? Array.from({ length: Math.min(120, Math.round(w * h / 2600)) }, () => ({ x: rand(0, w), y: rand(0, h), r: rand(0.3, 1.1), p: rand(0, TAU), s: rand(0.4, 1.4) })) : [];
+        }
+        function frame(t) {
+          raf = 0;
+          if (!opts.running || !ctx) return;
+          if (document.hidden) {
+            last2 = 0;
+            raf = requestAnimationFrame(frame);
+            return;
+          }
+          if (!size()) {
+            raf = requestAnimationFrame(frame);
+            return;
+          }
+          const dt = last2 ? Math.min(0.05, (t - last2) / 1e3) : 0;
+          last2 = t;
+          const sp = opts.speed / 50, st = STYLES[opts.style] || STYLES.embers;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+          for (const s of stars) {
+            s.p += dt * s.s * sp;
+            ctx.fillStyle = rgba([255, 244, 230], 0.18 + 0.32 * (0.5 + 0.5 * Math.sin(s.p)));
+            ctx.fillRect(s.x, s.y, s.r, s.r);
+          }
+          if (opts.shooting) {
+            if (!shoot && t > nextShoot) {
+              if (nextShoot) shoot = { x: rand(w * 0.2, w), y: rand(0, h * 0.4), vx: -rand(260, 380), vy: rand(90, 150), life: 0 };
+              nextShoot = t + rand(7e3, 15e3);
+            }
+            if (shoot) {
+              shoot.life += dt;
+              shoot.x += shoot.vx * dt;
+              shoot.y += shoot.vy * dt;
+              const a = Math.max(0, 1 - shoot.life / 0.9), g = ctx.createLinearGradient(shoot.x, shoot.y, shoot.x - shoot.vx * 0.16, shoot.y - shoot.vy * 0.16);
+              g.addColorStop(0, rgba(c2, 0.85 * a));
+              g.addColorStop(1, rgba(c2, 0));
+              ctx.strokeStyle = g;
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(shoot.x, shoot.y);
+              ctx.lineTo(shoot.x - shoot.vx * 0.16, shoot.y - shoot.vy * 0.16);
+              ctx.stroke();
+              if (a <= 0 || shoot.x < -40 || shoot.y > h + 40) shoot = null;
+            }
+          }
+          ctx.globalCompositeOperation = opts.glow ? "lighter" : "source-over";
+          for (const p of parts) {
+            p.age += dt;
+            if (p.age > p.life) {
+              Object.assign(p, st.spawn(w, h), { age: 0 });
+              if (st.wrapY === "up") p.y = h + 8;
+              if (st.wrapY === "down") p.y = -8;
+            }
+            p.sway += dt * (st.wander ? 1.6 : 0.8);
+            const drift = Math.sin(p.sway) * (st.wander ? 10 : 5);
+            p.x += (p.vx + drift * 0.3) * dt * sp;
+            p.y += p.vy * dt * sp;
+            if (p.x < -50) p.x = w + 40;
+            if (p.x > w + 50) p.x = -40;
+            if (p.y < -50) p.y = h + 40;
+            if (p.y > h + 50) p.y = -40;
+            const fade = Math.min(1, p.age / 1.2, (p.life - p.age) / 1.5);
+            let a = fade * (st.flicker ? 0.55 + 0.45 * Math.sin(p.sway * 3.1) : st.pulse ? 0.25 + 0.75 * Math.max(0, Math.sin(p.sway * 1.7)) : 0.8);
+            const col = p.hue < 0.6 ? c1 : c2;
+            if (st.soft) {
+              const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+              g.addColorStop(0, rgba(col, 0.11 * fade));
+              g.addColorStop(1, rgba(col, 0));
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, TAU);
+              ctx.fill();
+              continue;
+            }
+            if (st.petal) {
+              p.rot += p.spin * dt * sp;
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.fillStyle = rgba(col, 0.55 * fade);
+              ctx.beginPath();
+              ctx.ellipse(0, 0, p.r * 1.6, p.r * 0.8, 0, 0, TAU);
+              ctx.fill();
+              ctx.restore();
+              continue;
+            }
+            if (st.ring) {
+              ctx.strokeStyle = rgba(col, 0.4 * fade);
+              ctx.lineWidth = 0.8;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, TAU);
+              ctx.stroke();
+              ctx.fillStyle = rgba([255, 255, 255], 0.35 * fade);
+              ctx.fillRect(p.x - p.r * 0.4, p.y - p.r * 0.5, 0.9, 0.9);
+              continue;
+            }
+            if (st.trail) {
+              ctx.strokeStyle = rgba(col, 0.35 * a);
+              ctx.lineWidth = p.r;
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p.x - p.vx * 0.25, p.y - p.vy * 0.25);
+              ctx.stroke();
+            }
+            if (opts.glow && st.glow) {
+              const R = p.r * st.glow, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R);
+              g.addColorStop(0, rgba(col, 0.5 * a));
+              g.addColorStop(1, rgba(col, 0));
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, R, 0, TAU);
+              ctx.fill();
+            }
+            ctx.fillStyle = rgba(col, a);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, TAU);
+            ctx.fill();
+          }
+          ctx.globalCompositeOperation = "source-over";
+          raf = requestAnimationFrame(frame);
+        }
+        return {
+          configure(next) {
+            const before = opts.style + "|" + opts.density + "|" + opts.stars;
+            opts = { ...opts, ...next };
+            c1 = hexRgb(opts.c1);
+            c2 = hexRgb(opts.c2);
+            if (before !== opts.style + "|" + opts.density + "|" + opts.stars && w) seed();
+            if (!opts.running && ctx) {
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            if (opts.running && !raf && typeof requestAnimationFrame === "function") {
+              last2 = 0;
+              raf = requestAnimationFrame(frame);
+            }
+          },
+          get running() {
+            return !!raf;
+          }
+        };
+      }
+      module.exports = { create, STYLES };
     }
   });
 
@@ -26822,12 +27249,133 @@
     }
   });
 
+  // overlay.js
+  var require_overlay = __commonJS({
+    "overlay.js"(exports, module) {
+      var V2 = require_view();
+      var { esc: esc2 } = V2;
+      var css2 = `
+:host{all:initial;position:fixed;inset:0;z-index:9998;pointer-events:none;color-scheme:dark;
+ --a1:#ff7a1a;--a2:#ffc15e;--good:#4be3a0;--mid:#ffc857;--bad:#ff6b7a;--op:.96;--sc:1;
+ font:12px/1.3 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-feature-settings:"tnum" 1}
+.it{position:fixed;opacity:var(--op);transform-origin:top left;transform:scale(var(--sc));transition:opacity .2s}
+:host([nomotion]) .it{transition:none}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:99px;font-weight:750;font-size:11px;white-space:nowrap;
+ color:#fff;background:rgba(10,10,16,.88);border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 14px rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+.pill.ko{background:linear-gradient(135deg,#17b877,#3ee6a2);color:#04140d;border-color:transparent}
+.pill.roll{background:linear-gradient(135deg,#e7a21b,#ffd15e);color:#1f1300;border-color:transparent}
+.pill.bad{background:linear-gradient(135deg,#d93a55,#ff7a85);border-color:transparent}
+.rank{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:7px;font-weight:800;font-size:11px;color:#140800;
+ background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 0 12px -2px var(--a1)}
+.rank.r2,.rank.r3{background:rgba(10,10,16,.9);color:#fff;border:1px solid color-mix(in srgb,var(--a1) 60%,transparent);box-shadow:none}
+.glow{border-radius:8px;border:2px solid var(--a1);box-shadow:0 0 0 3px color-mix(in srgb,var(--a1) 35%,transparent),0 0 22px 2px var(--a1);animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 0 2px color-mix(in srgb,var(--a1) 25%,transparent),0 0 12px 0 var(--a1)}}
+:host([nomotion]) .glow{animation:none}
+.card{min-width:150px;max-width:230px;padding:7px 9px;border-radius:10px;color:#f2f2f7;background:rgba(9,8,14,.88);
+ border:1px solid color-mix(in srgb,var(--a1) 40%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(8px)}
+.card b{color:#fff}.card small{display:block;color:#b9b4c6;font-size:10.5px;margin-top:2px}
+.card .t{font-size:9.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--a2)}
+`;
+      function create() {
+        const host2 = document.createElement("div");
+        host2.id = "movemaster-overlay";
+        document.documentElement.append(host2);
+        const root2 = host2.attachShadow({ mode: "open" });
+        root2.innerHTML = "<style>" + css2 + "</style>";
+        const items = /* @__PURE__ */ new Map();
+        function place2(key, html, rect, anchor) {
+          if (!rect || !rect.width && !rect.height) return;
+          let el = items.get(key);
+          if (!el) {
+            el = document.createElement("div");
+            el.className = "it";
+            root2.append(el);
+            items.set(key, el);
+          }
+          el.dataset.seen = "1";
+          if (el._html !== html) {
+            el._html = html;
+            el.innerHTML = html;
+          }
+          const s = anchor(rect, el);
+          if (key === "pick") el.style.transform = "none";
+          el.style.left = Math.round(s[0]) + "px";
+          el.style.top = Math.round(s[1]) + "px";
+          if (s[2]) el.style.width = Math.round(s[2]) + "px";
+          if (s[3]) el.style.height = Math.round(s[3]) + "px";
+        }
+        const topRight = (r, el) => [r.right - (el.offsetWidth || 50) + 6, r.top - 10];
+        const bottomLeft = (r) => [r.left - 6, r.bottom - 12];
+        const below = (r) => [r.left, r.bottom + 6];
+        const around = (r) => [r.left - 3, r.top - 3, r.width + 6, r.height + 6];
+        function update(st) {
+          for (const el of items.values()) el.dataset.seen = "";
+          const s = st?.settings;
+          if (s && s.overlay && st.el?.isConnected) {
+            host2.style.setProperty("--op", String(s.overlayOpacity / 100));
+            host2.style.setProperty("--sc", String(s.overlayScale / 100));
+            host2.style.setProperty("--a1", st.accent[0]);
+            host2.style.setProperty("--a2", st.accent[1]);
+            host2.toggleAttribute("nomotion", !s.motion);
+            const { x, a, opts = [], pick, ranked, switchInfo: switchInfo2 } = st, ov2 = s.ov;
+            for (const o of opts) {
+              const r = o.b?.getBoundingClientRect?.();
+              if (!r) continue;
+              const k = o.type + o.pos;
+              if (o.type === "move" && ov2.damage && a && !x.forced) {
+                const d = a.attacks[o.pos]?.[1], rr = V2.range(d);
+                if (d && d !== "Status") {
+                  const cls = rr && rr[0] >= x.foe.hp && x.foe.hp > 0 ? "ko" : rr && rr[1] >= x.foe.hp && x.foe.hp > 0 ? "roll" : "";
+                  place2("dmg" + k, '<span class="pill ' + cls + '">' + (cls === "ko" ? "KO " : "") + esc2(d) + "</span>", r, topRight);
+                }
+              }
+              if (o.type === "switch" && ov2.switches && switchInfo2?.[o.pos]) {
+                const w = switchInfo2[o.pos];
+                place2("sw" + k, '<span class="pill ' + (w.hit >= w.hp ? "bad" : w.hit >= w.hp * 0.5 ? "roll" : "") + '" title="Estimated damage on entry">' + (w.hit >= w.hp ? "Falls to " : "Takes ~") + Math.round(w.hit) + "%</span>", r, topRight);
+              }
+              if (ov2.ranks && ranked?.length) {
+                const i = ranked.findIndex((c) => !c.blocked && !c.tera && c.type === o.type && c.pos === o.pos);
+                if (i >= 0 && i < 3) place2("rk" + k, '<span class="rank r' + (i + 1) + '" title="Gladion rank">' + (i + 1) + (i === 0 ? " \xB7 " + Math.round(100 * ranked[i].prob) + "%" : "") + "</span>", r, bottomLeft);
+              }
+              if (ov2.pick && pick && pick.type === o.type && pick.pos === o.pos) place2("pick", '<div class="glow" style="width:100%;height:100%"></div>', r, around);
+            }
+            const foeBar = st.el.querySelector(".statbar.lstatbar"), myBar = st.el.querySelector(".statbar.rstatbar");
+            if (ov2.foe && a && foeBar) {
+              const role = a.roles[0];
+              const bits = [x.foe.item, x.foe.ability].filter(Boolean).join(" \xB7 ");
+              place2("foe", '<div class="card"><div class="t">Foe read</div><b>' + esc2(role ? role.role + " \xB7 " + role.pct + "%" : "Unknown set") + "</b>" + (bits ? "<small>" + esc2(bits) + "</small>" : "") + "<small>" + esc2(x.foe.moves.length ? x.foe.moves.length + " moves seen" : "No moves seen yet") + "</small></div>", foeBar.getBoundingClientRect(), below);
+            }
+            if (myBar && a && (ov2.speed || ov2.threat)) {
+              let h = "";
+              if (ov2.speed) {
+                const tr = x.field?.includes("trickroom"), lo = Math.min(...a.speeds), hi = Math.max(...a.speeds);
+                const v = (tr ? a.mine < lo : a.mine > hi) ? ["Faster", "ko"] : (tr ? a.mine > hi : a.mine < lo) ? ["Slower", "bad"] : ["Speed tie range", "roll"];
+                h += '<span class="pill ' + v[1] + '">' + v[0] + " \xB7 " + a.mine + " vs " + (lo === hi ? lo : lo + "\u2013" + hi) + "</span> ";
+              }
+              if (ov2.threat) {
+                const t = [...a.incoming].filter(([, d]) => V2.range(d)).sort((p, q) => V2.range(q[1])[1] - V2.range(p[1])[1])[0];
+                if (t) h += '<span class="pill ' + (V2.range(t[1])[0] >= x.me.hp ? "bad" : V2.range(t[1])[1] >= x.me.hp ? "roll" : "") + '">' + (x.foe.moves.includes(t[0]) ? "\u25CF " : "") + esc2(t[0]) + " " + esc2(t[1]) + "</span>";
+              }
+              if (h) place2("mine", h, myBar.getBoundingClientRect(), below);
+            }
+          }
+          for (const [k, el] of items) if (!el.dataset.seen) {
+            el.remove();
+            items.delete(k);
+          }
+        }
+        return { update, clear: () => update(null), host: host2 };
+      }
+      module.exports = { create };
+    }
+  });
+
   // style.js
   var require_style = __commonJS({
     "style.js"(exports, module) {
       module.exports = `
 :host{all:initial;position:fixed;top:120px;right:16px;z-index:9999;color-scheme:dark;
- --a1:#5ef2c4;--a2:#38b6ff;--w:372px;--scale:1;--alpha:.94;
+ --a1:#ff7a1a;--a2:#ffc15e;--w:376px;--scale:1;--alpha:.94;
  --bg:rgba(11,16,27,var(--alpha));--bg2:rgba(22,31,48,.72);--bg3:rgba(34,46,68,.6);
  --line:rgba(150,180,220,.13);--line2:rgba(150,180,220,.22);
  --fg:#eef4fb;--fg2:#b4c3d4;--fg3:#7d8ea3;
@@ -26836,6 +27384,9 @@
  --r:16px;--pad:14px;--gap:10px;
  font:13px/1.45 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;color:var(--fg);
  font-feature-settings:"tnum" 1,"ss01" 1;-webkit-font-smoothing:antialiased}
+:host([theme=cosmic]){--bg:rgba(7,5,9,var(--alpha));--bg2:rgba(26,18,22,.62);--bg3:rgba(44,30,30,.6);--line:rgba(255,170,110,.12);--line2:rgba(255,170,110,.22);--fg2:#c9bdb4;--fg3:#8f8178}
+:host([theme=sakura]){--bg:rgba(24,10,22,var(--alpha));--bg2:rgba(52,24,44,.55);--bg3:rgba(74,36,62,.55);--line:rgba(255,170,215,.14);--line2:rgba(255,170,215,.24);--fg2:#d6bfcc;--fg3:#9c8494}
+:host([theme=abyss]){--bg:rgba(4,16,22,var(--alpha));--bg2:rgba(12,38,48,.6);--bg3:rgba(18,56,68,.55);--line:rgba(120,230,220,.13);--line2:rgba(120,230,220,.23);--fg2:#b5cfd0;--fg3:#7d9799}
 :host([theme=obsidian]){--bg:rgba(4,5,8,var(--alpha));--bg2:rgba(18,20,26,.85);--bg3:rgba(30,33,42,.8);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15)}
 :host([theme=aurora]){--bg:rgba(13,12,30,var(--alpha));--bg2:rgba(30,26,58,.6);--bg3:rgba(46,40,84,.55);--line:rgba(190,170,255,.14);--line2:rgba(190,170,255,.24)}
 :host([density=compact]){--pad:10px;--gap:7px;font-size:12px}
@@ -26846,6 +27397,13 @@
  border:1px solid var(--line2);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 24px 60px -12px rgba(0,0,0,.6),0 8px 24px -8px rgba(0,0,0,.5);
  animation:rise .35s cubic-bezier(.2,.8,.2,1)}
 :host([blur]) .panel{backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+/* Particles sit behind everything else in the panel */
+.fx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.95}
+.panel>header,.panel>nav,.panel>main,.panel>footer{position:relative;z-index:1}
+:host([theme=cosmic]) .panel::before{content:"";position:absolute;inset:-20%;z-index:0;pointer-events:none;
+ background:radial-gradient(40% 28% at 85% 8%,rgba(255,110,30,.22),transparent 70%),radial-gradient(35% 30% at 10% 70%,rgba(255,170,80,.10),transparent 70%),radial-gradient(30% 22% at 60% 95%,rgba(150,60,255,.08),transparent 70%);
+ animation:nebula 40s ease-in-out infinite alternate}
+@keyframes nebula{to{transform:translate(4%,-3%) rotate(4deg)}}
 @keyframes rise{from{opacity:0;transform:translateY(8px) scale(.985)}}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes pulse{50%{opacity:.45}}
@@ -26854,7 +27412,7 @@
 header{display:flex;align-items:center;gap:10px;padding:11px var(--pad);cursor:grab;touch-action:none;user-select:none;
  background:linear-gradient(180deg,rgba(255,255,255,.05),transparent);border-bottom:1px solid var(--line)}
 header:active{cursor:grabbing}
-.logo{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none;
+.logo{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:none;
  background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 4px 14px -2px color-mix(in srgb,var(--a1) 55%,transparent)}
 .logo svg{width:16px;height:16px}
 .brand{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
@@ -26869,6 +27427,7 @@ header:active{cursor:grabbing}
 .icon-btn{appearance:none;border:1px solid var(--line);background:var(--bg2);color:var(--fg2);width:28px;height:28px;border-radius:9px;display:grid;place-items:center;cursor:pointer;flex:none;transition:.15s}
 .icon-btn:hover{color:var(--fg);border-color:var(--line2);background:var(--bg3)}
 .icon-btn svg{width:15px;height:15px}
+.icon-btn.on{color:var(--a1);border-color:color-mix(in srgb,var(--a1) 50%,transparent);background:color-mix(in srgb,var(--a1) 14%,var(--bg2))}
 
 nav{display:flex;gap:2px;padding:6px var(--pad) 0;border-bottom:1px solid var(--line)}
 nav button{appearance:none;flex:1;background:none;border:0;color:var(--fg3);font:inherit;font-size:12px;font-weight:600;padding:8px 4px 9px;cursor:pointer;position:relative;transition:color .15s;border-radius:8px 8px 0 0}
@@ -26882,7 +27441,7 @@ main::-webkit-scrollbar{width:8px}main::-webkit-scrollbar-thumb{background:var(-
 .tab{display:none;flex-direction:column;gap:var(--gap)}.tab.on{display:flex}
 .stack{display:flex;flex-direction:column;gap:var(--gap)}#rec:empty{display:none}
 :host([mini]) nav,:host([mini]) main,:host([mini]) footer{display:none}
-:host([mini]) .panel{width:316px}:host([mini]) #gear,:host([mini]) .grip{display:none}:host([mini]) header{border-bottom:0}
+:host([mini]) .panel{width:330px}:host([mini]) #gear,:host([mini]) #ovBtn,:host([mini]) .grip{display:none}:host([mini]) header{border-bottom:0}
 
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
 .card>h3,.sec-h{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--fg3);display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -27006,6 +27565,23 @@ button.btn.primary{color:#04121a;border-color:transparent;background:linear-grad
 button.btn.danger{color:#ffd9dd;background:color-mix(in srgb,var(--bad) 16%,transparent);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
 button.btn.danger:hover{background:color-mix(in srgb,var(--bad) 28%,transparent)}
 button.btn:disabled{opacity:.45;cursor:not-allowed}
+button.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg3);padding:3px 9px;font-size:11px;text-transform:none;letter-spacing:0}
+button.btn.ghost:hover{color:var(--fg);border-color:var(--line2)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.search{margin-bottom:2px}
+.note{display:block;margin-top:6px;line-height:1.4}
+.credits{text-align:center;display:block;line-height:1.5}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:6px}
+.theme-tile{appearance:none;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:5px;align-items:stretch;padding:5px;border-radius:11px;background:rgba(0,0,0,.2);border:1px solid var(--line);color:var(--fg2);font-size:11px;font-weight:650;transition:.15s}
+.theme-tile:hover{border-color:var(--line2);color:var(--fg)}
+.theme-tile[aria-pressed=true]{border-color:var(--a1);color:var(--fg);box-shadow:0 0 0 2px color-mix(in srgb,var(--a1) 30%,transparent)}
+.theme-tile i{display:block;height:34px;border-radius:7px;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset}
+.th-cosmic{background:radial-gradient(circle at 75% 25%,#ff7a1a 0 2px,transparent 3px),radial-gradient(circle at 30% 60%,#ffc15e 0 1px,transparent 2px),radial-gradient(70% 90% at 80% 10%,rgba(255,110,30,.55),transparent 70%),#07050a}
+.th-midnight{background:radial-gradient(circle at 70% 40%,#4cc9ff 0 1.5px,transparent 2.5px),radial-gradient(80% 90% at 90% 0%,rgba(76,201,255,.4),transparent 70%),#0b101b}
+.th-aurora{background:linear-gradient(160deg,transparent 30%,rgba(167,139,250,.55) 50%,rgba(244,114,182,.35) 65%,transparent 80%),#0d0c1e}
+.th-sakura{background:radial-gradient(ellipse 4px 2px at 30% 35%,#ff9ccc,transparent),radial-gradient(ellipse 4px 2px at 70% 65%,#ffc2df,transparent),radial-gradient(80% 90% at 10% 100%,rgba(255,126,182,.4),transparent 70%),#180a16}
+.th-abyss{background:radial-gradient(circle at 35% 70%,transparent 3px,rgba(94,242,196,.8) 3.5px,transparent 4.5px),radial-gradient(90% 90% at 50% 110%,rgba(56,182,255,.35),transparent 70%),#04101a}
+.th-obsidian{background:radial-gradient(circle at 60% 40%,#ffd166 0 1px,transparent 2px),linear-gradient(135deg,#050506,#14151a)}
 .btns{display:flex;gap:6px;flex-wrap:wrap}.btns.grid2{display:grid;grid-template-columns:1fr 1fr}.btns .btn{flex:1}
 .card>h3 .btns .btn,.card>h3>.btn{flex:none;padding:5px 10px;font-size:11.5px;text-transform:none;letter-spacing:0}
 
@@ -27017,7 +27593,7 @@ button.btn:disabled{opacity:.45;cursor:not-allowed}
 .field.col{flex-direction:column;align-items:stretch}
 input[type=text],input[type=number],select,textarea{font:inherit;font-size:12.5px;color:var(--fg);background:rgba(0,0,0,.28);border:1px solid var(--line2);border-radius:9px;padding:7px 10px;outline:none;transition:.15s;width:100%}
 input[type=text]:focus,input[type=number]:focus,select:focus{border-color:var(--a1);box-shadow:0 0 0 3px color-mix(in srgb,var(--a1) 20%,transparent)}
-input.short,select.short{width:118px;flex:none}
+input.short,select.short{width:138px;flex:none}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--fg3) 50%),linear-gradient(135deg,var(--fg3) 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:24px;cursor:pointer}
 select option{background:#141b28;color:var(--fg)}
 input:disabled{opacity:.5}
@@ -27073,42 +27649,79 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   });
 
   // ui.js
-  var { db, lookup, analyze, id } = require_core();
+  var { db, lookup, find, analyze, id } = require_core();
   var { read, fallback } = require_reader();
   var { plan } = require_policy();
   var { remember } = require_memory();
   var { packet, select } = require_link();
   var { Session, roomFor, finished } = require_session();
+  var { rankLeads } = require_leads();
+  var { convert } = require_smogon();
   var settings = require_settings();
+  var particles = require_particles();
+  var overlay = require_overlay();
   var V = require_view();
   var css = require_style();
   var { esc } = V;
   var S = () => settings.get();
-  var VERSION = "3.0";
+  var VERSION = "4.0";
+  var NAME = "MoveMaster";
+  var FORMATS = settings.FORMATS;
+  var isRandom = (f = S().format) => !!FORMATS[f]?.random;
+  var fmtLabel = (f = S().format) => "Gen 9 " + (FORMATS[f]?.label || f);
   var serial = 0;
   var host = document.createElement("div");
-  host.id = "turnscout";
+  host.id = "movemaster";
   document.documentElement.append(host);
   var root = host.attachShadow({ mode: "open" });
   var svg = {
-    logo: '<svg viewBox="0 0 24 24" fill="none" stroke="#04121a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5.2M15.3 12h5.2"/><circle cx="12" cy="12" r="3"/></svg>',
+    logo: '<svg viewBox="0 0 24 24" fill="none" stroke="#140800" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l2.3 5.6 6 .5-4.6 3.9 1.4 5.9L12 15.6l-5.1 3.1 1.4-5.9-4.6-3.9 6-.5z"/><circle cx="12" cy="11.6" r="2.1" fill="#140800" stroke="none"/></svg>',
     min: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg>',
     max: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg>',
     gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
-    ball: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".7"><circle cx="24" cy="24" r="19"/><path d="M5 24h13M30 24h13"/><circle cx="24" cy="24" r="6"/></svg>'
+    ball: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".7"><path d="M24 5l5 12.4 13.3 1-10.2 8.6 3.2 13L24 33.1 12.7 40l3.2-13L5.7 18.4l13.3-1z"/></svg>'
   };
   var toggle = (k, label, desc, idAttr) => '<div class="field"><div><span>' + label + "</span>" + (desc ? "<small>" + desc + "</small>" : "") + '</div><label class="sw"><input type="checkbox" data-k="' + k + '"' + (idAttr ? ' id="' + idAttr + '"' : "") + "><i></i></label></div>";
   var slider = (k, label, desc, [min, max, step], unit) => '<div class="field col"><div><span>' + label + "</span>" + (desc ? "<small>" + desc + "</small>" : "") + '</div><div class="slider"><input type="range" data-k="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" data-unit="' + unit + '"><output data-for="' + k + '"></output></div></div>';
   var seg = (k, label, desc, options) => '<div class="field col"><div><span>' + label + "</span>" + (desc ? "<small>" + desc + "</small>" : "") + '</div><div class="seg" data-seg="' + k + '">' + options.map(([v, t]) => '<button type="button" data-v="' + v + '">' + t + "</button>").join("") + "</div></div>";
+  var dropdown = (k, label, desc, options) => '<div class="field"><div><span>' + label + "</span>" + (desc ? "<small>" + desc + "</small>" : "") + '</div><select class="short" data-sel="' + k + '">' + options.map(([v, t]) => '<option value="' + v + '">' + t + "</option>").join("") + "</select></div>";
+  var text = (k, label, desc, ph) => '<div class="field col"><div><span>' + label + "</span>" + (desc ? "<small>" + desc + "</small>" : "") + '</div><input type="text" data-txt="' + k + '" placeholder="' + ph + '" spellcheck="false" autocomplete="off"></div>';
+  var card = (title, body, reset) => '<div class="card" data-card><h3>' + title + (reset ? '<button class="btn ghost" data-reset="' + reset + '" title="Put this section back to defaults">Reset</button>' : "") + "</h3>" + body + "</div>";
+  var checks = (group, items) => '<div class="checks">' + items.map(([k, t]) => '<label><input type="checkbox" data-k="' + group + "." + k + '">' + t + "</label>").join("") + "</div>";
   var accents = Object.entries(settings.ACCENTS).map(([k, [a, b]]) => '<button type="button" class="swatch" data-accent="' + k + '" title="' + k[0].toUpperCase() + k.slice(1) + '" style="--s1:' + a + ";--s2:" + b + '"></button>').join("") + '<label class="swatch custom" data-accent="custom" title="Custom colour"><input type="color" id="customAccent"></label>';
-  root.innerHTML = "<style>" + css + '</style><div class="panel"><div class="grip" id="grip" title="Drag to resize"></div><header id="drag"><div class="logo">' + svg.logo + '</div><div class="brand"><b>Turn<span>Scout</span></b><small id="turn">Gen 9 Random Battle</small></div><div class="gl" id="gl" data-s="checking" title="Gladion engine status. Click to check again."><i></i><span id="glText">Gladion</span></div><button class="icon-btn" id="gear" aria-label="Settings" title="Settings">' + svg.gear + '</button><button class="icon-btn" id="min" aria-label="Collapse" title="Collapse (Alt+T)">' + svg.min + '</button></header><nav role="tablist">' + [["battle", "Battle"], ["bot", "Bot"], ["dex", "Dex"], ["log", "Log"], ["settings", "Settings"]].map(([k, t]) => '<button role="tab" data-tab="' + k + '">' + t + (k === "log" ? '<span class="count" id="logCount">0</span>' : "") + "</button>").join("") + '</nav><main><section class="tab" data-tab="battle"><div id="rec"></div><div id="live" class="stack"></div></section><section class="tab" data-tab="bot"><div class="card"><h3><span><span class="live-dot" id="botDot" hidden></span>Automated play</span><button class="btn danger" id="stop">Stop</button></h3><div class="stat-grid"><div class="stat"><b id="stDone">0</b><small>Completed</small></div><div class="stat"><b id="stLive">0</b><small>Active</small></div><div class="stat"><b id="stLimit">\u221E</b><small>Limit</small></div></div><p id="progress"></p><div class="field"><div><span>Automated mode</span><small>Plays the visible battle and queues more. Esc stops it.</small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div><div class="field"><div><span>Game limit</span><small>Blank runs until you stop it. Counts active games.</small></div><input id="limit" class="short" type="text" inputmode="numeric" placeholder="Unlimited"></div><div class="field"><div><span>Concurrent games</span><small>The panel switches rooms to play each one.</small></div><input id="width" class="short" type="number" min="1" step="1" value="1"></div></div><div class="card"><details id="account"><summary>Registered bot account</summary><p>Use a Showdown-registered bot account only. Request one with /ht \u2192 Something else \u2192 I want to register my bot.</p><div class="field col"><div><span>Bot username</span><small>Must match the account you are logged in as.</small></div><input type="text" id="name" placeholder="Registered bot username" autocomplete="off" spellcheck="false"></div><div class="field"><div><span>I confirm this bot is registered</span><small>Checked against your local username, not the server registry.</small></div><label class="sw"><input type="checkbox" id="ok"><i></i></label></div></details></div><div class="callout info">Stop does not undo a submitted turn or cancel a pending search. Cancel those in Showdown itself.</div></section><section class="tab" data-tab="dex"><div class="card"><h3>Random Battle sets<span class="pctpill">' + Object.keys(db).length + ' forms</span></h3><input id="find" type="text" placeholder="Search Pok\xE9mon\u2026" spellcheck="false" autocomplete="off"><div id="results" class="res"></div></div></section><section class="tab" data-tab="log"><div class="card"><h3>Decision log<span class="btns"><button class="btn" id="clearLog">Clear</button><button class="btn primary" id="export" title="Download the log as JSON">Save</button></span></h3><div id="history" class="log"></div></div><div class="callout info">Up to 300 turns are kept until the page reloads. Save them before you close Showdown.</div></section><section class="tab" data-tab="settings"><div class="card"><h3>Gladion engine<button class="btn" id="ping">Test connection</button></h3><small id="pingInfo">Gladion runs on this computer at 127.0.0.1:18741.</small>' + toggle("neural", "Use Gladion 1.1", "Neural policy ranks every legal action. Off uses the calculator only.", "neural") + toggle("tera", "Allow model Tera", "Lets Gladion pick Terastallize plays.", "tera") + toggle("backup", "Calculator if offline", "In automated mode, plays the calculator pick when Gladion is unavailable.", "backup") + slider("timeout", "Response timeout", "How long to wait for Gladion before falling back.", [800, 6e3, 100], "ms") + slider("minConfidence", "Minimum confidence", "Below this, the calculator pick is used instead. Off always trusts Gladion.", [0, 90, 5], "%") + slider("ranks", "Ranked actions shown", "", [1, 6, 1], "") + toggle("showCalc", "Compare with calculator", "Shows whether the calculator agrees with Gladion.") + toggle("showEval", "Show position eval", "Gladion's value head: expected outcome, not a win chance.") + '</div><div class="card"><h3>Automation</h3>' + slider("thinkMs", "Think time", "Minimum wait before submitting a choice.", [300, 6e3, 50], "ms") + slider("jitter", "Random extra delay", "Adds up to this much on top, so turns feel less mechanical.", [0, 4e3, 50], "ms") + '</div><div class="card"><h3>Appearance</h3><div class="field col"><div><span>Accent</span></div><div class="swatches" id="swatches">' + accents + "</div></div>" + seg("theme", "Theme", "", [["midnight", "Midnight"], ["obsidian", "Obsidian"], ["aurora", "Aurora"]]) + seg("density", "Density", "", [["cozy", "Cozy"], ["compact", "Compact"]]) + slider("width", "Panel width", "You can also drag the panel's left edge.", [300, 520, 4], "px") + slider("scale", "Scale", "", [80, 130, 5], "%") + slider("opacity", "Opacity", "", [60, 100, 1], "%") + toggle("blur", "Frosted glass", "Blurs the battle behind the panel.") + toggle("motion", "Animations", "Bars and cards animate in.") + toggle("sprites", "Pok\xE9mon icons", "Uses Showdown's own icon sheet.") + '</div><div class="card"><h3>Battle view sections</h3><div class="checks">' + [["moves", "Your moves"], ["threats", "Opponent threats"], ["sets", "Likely sets"], ["field", "Field and hazards"], ["teams", "Team overview"]].map(([k, t]) => '<label><input type="checkbox" data-k="sections.' + k + '">' + t + "</label>").join("") + '</div></div><div class="card"><h3>Controls</h3>' + toggle("hotkeys", "Alt + 1\u20134 picks a move", "Works outside chat and text boxes.") + toggle("toggleKey", "Alt + T collapses the panel", "") + '<small>Escape always stops automated play.</small></div><div class="card"><h3>Your settings</h3><div class="btns grid2"><button class="btn" id="exportSettings">Export</button><button class="btn" id="importSettings">Import</button><button class="btn" id="resetPos">Reset position</button><button class="btn danger" id="resetAll">Reset all</button></div><input type="file" id="importFile" accept="application/json,.json" hidden></div><small style="text-align:center;display:block">TurnScout ' + VERSION + " \xB7 Gladion v1.1 by Panure and SlimSeb \xB7 Calculations by @smogon/calc</small></section></main><footer>" + svg.bolt + '<span id="info" role="status"></span><span id="engine">Waiting for a turn</span></footer></div>';
+  var themeTiles = Object.entries(settings.THEMES).map(([k, t]) => '<button type="button" class="theme-tile" data-theme="' + k + '"><i class="th-' + k + '"></i><span>' + t.label + "</span></button>").join("");
+  var PSTYLES = [["auto", "Theme default"], ["embers", "Embers"], ["motes", "Stardust"], ["wisps", "Wisps"], ["petals", "Petals"], ["bubbles", "Bubbles"], ["sparks", "Sparks"], ["fireflies", "Fireflies"]];
+  root.innerHTML = "<style>" + css + '</style><div class="panel"><canvas class="fx" id="fx" aria-hidden="true"></canvas><div class="grip" id="grip" title="Drag to resize"></div><header id="drag"><div class="logo">' + svg.logo + '</div><div class="brand"><b>Move<span>Master</span></b><small id="turn">' + fmtLabel() + '</small></div><div class="gl" id="gl" data-s="checking" title="Gladion engine status. Click to check again."><i></i><span id="glText">Gladion</span></div><button class="icon-btn" id="ovBtn" aria-label="Battle overlay" title="Battle overlay (Alt+O)">' + svg.eye + '</button><button class="icon-btn" id="gear" aria-label="Settings" title="Settings">' + svg.gear + '</button><button class="icon-btn" id="min" aria-label="Collapse" title="Collapse (Alt+T)">' + svg.min + '</button></header><nav role="tablist">' + [["battle", "Battle"], ["bot", "Play"], ["dex", "Dex"], ["log", "Log"], ["settings", "Settings"]].map(([k, t]) => '<button role="tab" data-tab="' + k + '">' + t + (k === "log" ? '<span class="count" id="logCount">0</span>' : "") + "</button>").join("") + '</nav><main><section class="tab" data-tab="battle"><div id="rec"></div><div id="live" class="stack"></div></section><section class="tab" data-tab="bot"><div class="card"><h3>Format</h3><div class="seg" data-seg="format">' + Object.entries(FORMATS).map(([k, f]) => '<button type="button" data-v="' + k + '">' + (f.random ? "Randoms" : f.label) + "</button>").join("") + '</div><small id="formatNote" class="note"></small><div id="teamRow">' + text("teamName", "Team", "The Teambuilder team to use. Blank uses the first team saved for this format.", "First matching team") + seg("lead", "Lead at Team Preview", "", [["auto", "Best matchup"], ["first", "First slot"]]) + '</div></div><div class="card"><h3><span><span class="live-dot" id="botDot" hidden></span>Automated play</span><button class="btn danger" id="stop">Stop</button></h3><div class="stat-grid"><div class="stat"><b id="stDone">0</b><small>Completed</small></div><div class="stat"><b id="stLive">0</b><small>Active</small></div><div class="stat"><b id="stLimit">\u221E</b><small>Limit</small></div></div><p id="progress"></p><div class="field col"><div><span>How games start</span></div><div class="seg" data-seg="mode"><button type="button" data-v="ladder">Ladder search</button><button type="button" data-v="accept">Accept challenges</button><button type="button" data-v="challenge">Challenge a player</button></div></div><div data-mode="challenge">' + text("challengeName", "Player to challenge", "Sends one challenge per game, in the format above. Stops if they decline.", "Showdown username") + '</div><div data-mode="accept">' + text("acceptFrom", "Only accept from", "Optional. Usernames separated by commas. Blank accepts anyone challenging in the format above.", "Anyone") + '</div><div class="field"><div><span>Automated mode</span><small>Plays the visible battle and starts more games. Esc stops it.</small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div><div class="field"><div><span>Game limit</span><small>Blank runs until you stop it. Counts active games.</small></div><input id="limit" class="short" type="text" inputmode="numeric" placeholder="Unlimited"></div><div class="field"><div><span>Concurrent games</span><small>The panel switches rooms to play each one.</small></div><input id="width" class="short" type="number" min="1" step="1" value="1"></div></div><div class="card"><details id="account"><summary>Registered bot account</summary><p>Use a Showdown-registered bot account only. Request one with /ht \u2192 Something else \u2192 I want to register my bot.</p><div class="field col"><div><span>Bot username</span><small>Must match the account you are logged in as.</small></div><input type="text" id="name" placeholder="Registered bot username" autocomplete="off" spellcheck="false"></div><div class="field"><div><span>I confirm this bot is registered</span><small>Checked against your local username, not the server registry.</small></div><label class="sw"><input type="checkbox" id="ok"><i></i></label></div></details></div><div class="callout info">Stop does not undo a submitted turn, an accepted challenge or a pending search. Cancel those in Showdown itself.</div></section><section class="tab" data-tab="dex"><div class="card"><h3><span id="dexTitle">Random Battle sets</span><span class="pctpill" id="dexCount"></span></h3><input id="find" type="text" placeholder="Search Pok\xE9mon\u2026" spellcheck="false" autocomplete="off"><div id="results" class="res"></div></div></section><section class="tab" data-tab="log"><div class="card"><h3>Decision log<span class="btns"><button class="btn" id="clearLog">Clear</button><button class="btn primary" id="export" title="Download the log as JSON">Save</button></span></h3><div id="history" class="log"></div></div><div class="callout info">Up to 300 turns are kept until the page reloads. Save them before you close Showdown.</div></section><section class="tab" data-tab="settings"><input type="text" id="setFind" class="search" placeholder="Search settings\u2026" spellcheck="false" autocomplete="off">' + card(
+    'Gladion engine<button class="btn ghost" id="ping">Test</button>',
+    '<small id="pingInfo" class="note">Gladion runs on this computer at 127.0.0.1:18741. It plays Random Battle only.</small>' + toggle("neural", "Use Gladion 1.1", "Neural policy ranks every legal action in Random Battle. Off uses the calculator only.", "neural") + toggle("tera", "Allow model Tera", "Lets Gladion pick Terastallize plays.", "tera") + toggle("backup", "Calculator if offline", "In automated mode, plays the calculator pick when Gladion is unavailable.", "backup") + slider("timeout", "Response timeout", "How long to wait for Gladion before falling back.", [800, 6e3, 100], "ms") + slider("minConfidence", "Minimum confidence", "Below this, the calculator pick is used instead. Off always trusts Gladion.", [0, 90, 5], "%") + slider("ranks", "Ranked actions shown", "", [1, 6, 1], "") + toggle("showCalc", "Compare with calculator", "Shows whether the calculator agrees with Gladion.") + toggle("showEval", "Show position eval", "Gladion's value head: expected outcome, not a win chance."),
+    "neural,tera,backup,timeout,minConfidence,ranks,showCalc,showEval"
+  ) + card(
+    "Battle overlay",
+    toggle("overlay", "Show on the battle", "Draws MoveMaster's read onto Showdown's battle screen. Alt+O toggles it.") + checks("ov", [["damage", "Damage on moves"], ["pick", "Glow on the pick"], ["ranks", "Gladion ranks"], ["switches", "Switch-in damage"], ["foe", "Foe set read"], ["speed", "Speed check"], ["threat", "Top threat"]]) + slider("overlayOpacity", "Overlay opacity", "", [40, 100, 1], "%") + slider("overlayScale", "Overlay size", "", [80, 140, 5], "%"),
+    "overlay,ov,overlayOpacity,overlayScale"
+  ) + card(
+    "Theme",
+    '<div class="themes" id="themes">' + themeTiles + '</div><div class="field col"><div><span>Accent</span></div><div class="swatches" id="swatches">' + accents + "</div></div>" + toggle("linkAccent", "Accent follows theme", "Picking a theme also picks its matching accent."),
+    "theme,accent,customAccent,linkAccent"
+  ) + card(
+    "Particles",
+    toggle("particles", "Ambient particles", "Slow, calm motion behind the panel. Pauses when the panel is collapsed or hidden.") + dropdown("particleStyle", "Style", "", PSTYLES) + slider("particleDensity", "Amount", "", [5, 100, 5], "%") + slider("particleSpeed", "Speed", "", [5, 100, 5], "%") + toggle("stars", "Twinkling stars", "") + toggle("shooting", "Shooting stars", "A rare streak every few seconds.") + toggle("glow", "Soft glow", "Particles add light instead of paint."),
+    "particles,particleStyle,particleDensity,particleSpeed,stars,shooting,glow"
+  ) + card(
+    "Panel",
+    seg("density", "Density", "", [["cozy", "Cozy"], ["compact", "Compact"]]) + seg("dock", "Snap to side", "", [["right", "Right"], ["left", "Left"]]) + slider("width", "Panel width", "You can also drag the panel's inner edge.", [300, 560, 4], "px") + slider("scale", "Scale", "", [80, 130, 5], "%") + slider("opacity", "Opacity", "", [60, 100, 1], "%") + toggle("blur", "Frosted glass", "Blurs the battle behind the panel.") + toggle("motion", "Animations", "Bars, cards and particles move.") + toggle("sprites", "Pok\xE9mon icons", "Uses Showdown's own icon sheet.") + toggle("autoHide", "Collapse outside battles", "Opens again when a battle starts."),
+    "density,dock,width,scale,opacity,blur,motion,sprites,autoHide"
+  ) + card("Battle view sections", checks("sections", [["moves", "Your moves"], ["threats", "Opponent threats"], ["sets", "Likely sets"], ["field", "Field and hazards"], ["teams", "Team overview"]]), "sections") + card("Automation", slider("thinkMs", "Think time", "Minimum wait before submitting a choice.", [300, 6e3, 50], "ms") + slider("jitter", "Random extra delay", "Adds up to this much on top, so turns feel less mechanical.", [0, 4e3, 50], "ms"), "thinkMs,jitter") + card("Controls", toggle("hotkeys", "Alt + 1\u20134 picks a move", "Works outside chat and text boxes.") + toggle("toggleKey", "Alt + T collapses the panel", "") + toggle("overlayKey", "Alt + O toggles the overlay", "") + "<small>Escape always stops automated play.</small>", "hotkeys,toggleKey,overlayKey") + '<div class="card"><h3>Your settings</h3><div class="btns grid2"><button class="btn" id="exportSettings">Export</button><button class="btn" id="importSettings">Import</button><button class="btn" id="resetPos">Reset position</button><button class="btn danger" id="resetAll">Reset all</button></div><input type="file" id="importFile" accept="application/json,.json" hidden></div><small class="credits">' + NAME + " " + VERSION + " \xB7 Gladion v1.1 by Panure and SlimSeb \xB7 Calculations by @smogon/calc \xB7 OU, UU and RU sets from Smogon via data.pkmn.cc</small></section></main><footer>" + svg.bolt + '<span id="info" role="status"></span><span id="engine">Waiting for a turn</span></footer></div>';
   var $ = (s) => root.querySelector(s);
   var $$ = (s) => [...root.querySelectorAll(s)];
   var info = (t) => {
     $("#info").textContent = t;
     $("#info").title = t;
   };
+  var fx = particles.create($("#fx"));
+  var ov = overlay.create();
   var getPath = (s, k) => k.includes(".") ? s[k.split(".")[0]][k.split(".")[1]] : s[k];
   var patchFor = (k, v) => k.includes(".") ? { [k.split(".")[0]]: { [k.split(".")[1]]: v } } : { [k]: v };
   function fmtVal(k, v, unit) {
@@ -27127,9 +27740,18 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
         if (o) o.textContent = fmtVal(el.dataset.k, v, el.dataset.unit);
       }
     }
+    for (const el of $$("[data-sel]")) el.value = s[el.dataset.sel];
+    for (const el of $$("[data-txt]")) if (root.activeElement !== el) el.value = s[el.dataset.txt];
     for (const g of $$("[data-seg]")) for (const b of g.querySelectorAll("button")) b.setAttribute("aria-pressed", String(s[g.dataset.seg] === b.dataset.v));
     for (const b of $$("[data-accent]")) b.setAttribute("aria-pressed", String(s.accent === b.dataset.accent));
+    for (const b of $$("[data-theme]")) b.setAttribute("aria-pressed", String(s.theme === b.dataset.theme));
+    for (const el of $$("[data-mode]")) el.hidden = el.dataset.mode !== s.mode;
+    $("#teamRow").hidden = isRandom(s.format);
+    $("#formatNote").textContent = isRandom(s.format) ? "Gladion and the Random Battle set list. Laddering uses the format picked on Home." : "Calculator with Smogon's " + FORMATS[s.format].label + " sets. Gladion only knows Random Battle, so it sits this format out. You need " + ({ OU: "an", UU: "a", RU: "an" }[FORMATS[s.format].label] || "a") + " " + FORMATS[s.format].label + " team in the Teambuilder.";
     $("#customAccent").value = s.customAccent || settings.accent(s)[0];
+    $("#ovBtn").classList.toggle("on", s.overlay);
+    const lock2 = !!session;
+    for (const el of $$("[data-seg=format] button,[data-seg=mode] button,[data-txt=challengeName],[data-txt=acceptFrom],[data-txt=teamName]")) el.disabled = lock2;
   }
   function applyLook(s = S()) {
     const [a1, a2] = settings.accent(s);
@@ -27142,6 +27764,13 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     host.setAttribute("density", s.density);
     host.toggleAttribute("blur", s.blur);
     host.toggleAttribute("nomotion", !s.motion);
+    fxPaint(s);
+  }
+  function fxPaint(s = S()) {
+    const [c1, c2] = settings.accent(s);
+    const on = s.particles && s.motion && !host.hasAttribute("mini");
+    $("#fx").hidden = !s.particles;
+    fx.configure({ style: settings.particleStyle(s), density: s.particleDensity, speed: s.particleSpeed, c1, c2, stars: s.stars, shooting: s.shooting, glow: s.glow, running: on });
   }
   for (const el of $$("[data-k]")) {
     el.addEventListener(el.type === "range" ? "input" : "change", () => {
@@ -27149,17 +27778,45 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       settings.set(patchFor(el.dataset.k, v));
     });
   }
+  for (const el of $$("[data-sel]")) el.onchange = () => settings.set({ [el.dataset.sel]: el.value });
+  for (const el of $$("[data-txt]")) el.onchange = () => settings.set({ [el.dataset.txt]: el.value.trim() });
   for (const g of $$("[data-seg]")) g.onclick = (e) => {
     const b = e.target.closest("button");
-    if (b) settings.set({ [g.dataset.seg]: b.dataset.v });
+    if (!b || b.disabled) return;
+    const k = g.dataset.seg, v = b.dataset.v;
+    if (k === "dock") return dock(v);
+    settings.set({ [k]: v });
   };
   $("#swatches").onclick = (e) => {
     const b = e.target.closest("button[data-accent]");
     if (b) settings.set({ accent: b.dataset.accent });
   };
+  $("#themes").onclick = (e) => {
+    const b = e.target.closest("[data-theme]");
+    if (!b) return;
+    const t = b.dataset.theme;
+    settings.set({ theme: t, ...S().linkAccent ? { accent: settings.THEMES[t].accent } : {} });
+  };
   $("#customAccent").oninput = (e) => settings.set({ accent: "custom", customAccent: e.target.value });
+  for (const b of $$("[data-reset]")) b.onclick = () => {
+    settings.resetKeys(b.dataset.reset.split(","));
+    info("Section reset to defaults.");
+  };
+  $("#setFind").oninput = (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    for (const c of $$("[data-tab=settings] .card")) {
+      let any = !q || c.querySelector("h3")?.textContent.toLowerCase().includes(q);
+      for (const f of c.querySelectorAll(".field,.checks label,.themes,.swatches")) {
+        const hit = !q || any || f.textContent.toLowerCase().includes(q);
+        f.hidden = !hit;
+        any = any || hit && !!q;
+      }
+      c.hidden = !!q && !any;
+    }
+  };
   var lookKey = (s) => JSON.stringify([s.sprites, s.sections, s.hotkeys, s.ranks, s.showCalc, s.showEval, s.minConfidence]);
   var lastLook = "";
+  var lastFormat = S().format;
   settings.on((s) => {
     applyLook(s);
     syncControls(s);
@@ -27167,6 +27824,14 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     if (lookKey(s) !== lastLook) {
       lastLook = lookKey(s);
       redraw();
+    }
+    if (s.format !== lastFormat) {
+      lastFormat = s.format;
+      cache = null;
+      previousRoom = "";
+      $("#turn").textContent = fmtLabel();
+      loadBook(s.format);
+      dexInfo();
     }
     glPaint();
   });
@@ -27180,11 +27845,22 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     if (b) tab(b.dataset.tab);
   };
   $("#gear").onclick = () => tab(S().tab === "settings" ? "battle" : "settings");
-  function collapse(v) {
+  $("#ovBtn").onclick = () => {
+    settings.set({ overlay: !S().overlay });
+    info(S().overlay ? "Battle overlay on." : "Battle overlay off.");
+  };
+  var autoMini = false;
+  function paintMini() {
+    const v = S().collapsed || autoMini;
     host.toggleAttribute("mini", v);
     $("#min").innerHTML = v ? svg.max : svg.min;
     $("#min").setAttribute("aria-label", v ? "Expand" : "Collapse");
+    fxPaint();
+  }
+  function collapse(v) {
+    if (!v) autoMini = false;
     if (S().collapsed !== v) settings.set({ collapsed: v });
+    paintMini();
   }
   $("#min").onclick = () => collapse(!host.hasAttribute("mini"));
   function place(pos) {
@@ -27196,6 +27872,12 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       host.style.right = Math.max(0, Math.min(Math.max(0, innerWidth - 120), pos.right)) + "px";
     }
     fit();
+  }
+  function dock(side) {
+    const w = host.getBoundingClientRect().width || S().width;
+    const pos = { top: S().pos?.top ?? 120, right: side === "left" ? Math.max(0, innerWidth - w - 16) : 16 };
+    settings.set({ dock: side, pos });
+    place(pos);
   }
   function fit() {
     const top = host.getBoundingClientRect().top, scale = S().scale / 100;
@@ -27217,17 +27899,21 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   };
   $("#grip").onpointerdown = (e) => {
     if (e.button !== 0) return;
-    const g = $("#grip"), start = S().width, scale = S().scale / 100;
+    const g = $("#grip"), start = S().width, scale = S().scale / 100, left = S().dock !== "left";
     g.setPointerCapture?.(e.pointerId);
     g.onpointermove = (v) => {
-      host.style.setProperty("--w", Math.max(300, Math.min(520, start + (e.clientX - v.clientX) / scale)) + "px");
+      host.style.setProperty("--w", Math.max(300, Math.min(560, start + (left ? e.clientX - v.clientX : v.clientX - e.clientX) / scale)) + "px");
     };
     g.onlostpointercapture = () => {
       g.onpointermove = null;
       settings.set({ width: parseFloat(host.style.getPropertyValue("--w")) || start });
     };
   };
-  addEventListener("resize", () => place(S().pos));
+  addEventListener("resize", () => {
+    const s = S();
+    if (s.pos && s.dock === "left") dock("left");
+    else place(s.pos);
+  });
   function download(name, data) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     const a = document.createElement("a");
@@ -27236,12 +27922,12 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5e3);
   }
-  $("#exportSettings").onclick = () => download("TurnScout-settings.json", { turnscout: VERSION, settings: S() });
+  $("#exportSettings").onclick = () => download(NAME + "-settings.json", { movemaster: VERSION, settings: S() });
   $("#importSettings").onclick = () => $("#importFile").click();
   $("#importFile").onchange = async (e) => {
     const f = e.target.files?.[0];
     e.target.value = "";
-    if (!f || f.size > 5e4) return info("That file is not a TurnScout settings export.");
+    if (!f || f.size > 5e4) return info("That file is not a " + NAME + " settings export.");
     try {
       const raw = JSON.parse(await f.text());
       const s = settings.set(settings.sanitize(raw.settings || raw));
@@ -27251,11 +27937,11 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       tab("settings");
       info("Settings imported.");
     } catch {
-      info("That file is not a TurnScout settings export.");
+      info("That file is not a " + NAME + " settings export.");
     }
   };
   $("#resetPos").onclick = () => {
-    settings.set({ pos: null });
+    settings.set({ pos: null, dock: "right" });
     place(null);
     info("Panel position reset.");
   };
@@ -27263,7 +27949,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   $("#resetAll").onclick = () => {
     if (Date.now() - resetArmed > 3e3) {
       resetArmed = Date.now();
-      $("#resetAll").textContent = "Click again to reset";
+      $("#resetAll").textContent = "Click again";
       setTimeout(() => {
         $("#resetAll").textContent = "Reset all";
       }, 3e3);
@@ -27280,10 +27966,10 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   var gl = { state: "checking", ms: null, detail: "", checked: -Infinity };
   function glPaint() {
     const el = $("#gl"), s = S();
-    const state = !s.neural ? "off" : cache?.pending ? "thinking" : gl.state;
+    const state = !isRandom(s.format) ? "calc" : !s.neural ? "off" : cache?.pending ? "thinking" : gl.state;
     el.dataset.s = state;
-    $("#glText").textContent = state === "off" ? "Calculator" : state === "thinking" ? "Thinking\u2026" : state === "online" ? "Gladion" + (gl.ms != null ? " \xB7 " + Math.round(gl.ms) + " ms" : "") : state === "offline" ? "Gladion offline" : "Checking\u2026";
-    el.title = state === "off" ? "Gladion is off. Turn it on in Settings." : gl.detail || "Gladion engine status. Click to check again.";
+    $("#glText").textContent = state === "calc" ? FORMATS[s.format].label : state === "off" ? "Calc" : state === "thinking" ? "Thinking" : state === "online" ? gl.ms != null ? Math.round(gl.ms) + " ms" : "Online" : state === "offline" ? "Offline" : "Checking";
+    el.title = state === "calc" ? "Gladion plays Random Battle only. This format uses the calculator with Smogon sets." : state === "off" ? "Gladion is off. Turn it on in Settings." : gl.detail || "Gladion engine status. Click to check again.";
   }
   function glSet(state, detail, ms) {
     gl.state = state;
@@ -27295,11 +27981,11 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   function health() {
     gl.checked = Date.now();
     if (gl.state !== "online") glSet("checking");
-    window.postMessage({ kind: "turnscout.health", token: ++healthToken }, location.origin);
+    window.postMessage({ kind: "movemaster.health", token: ++healthToken }, location.origin);
   }
   $("#gl").onclick = () => {
     health();
-    if (S().neural) tab("settings");
+    tab("settings");
   };
   $("#ping").onclick = () => {
     $("#pingInfo").textContent = "Checking\u2026";
@@ -27319,14 +28005,46 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       glSet("offline", "Gladion is not running. Start it with Start Gladion.cmd.");
     }
   }
+  var books = {};
+  var bookState = {};
+  var setsToken = 0;
+  function loadBook(format) {
+    if (isRandom(format) || books[format] || bookState[format] === "loading") return;
+    bookState[format] = "loading";
+    dexInfo();
+    window.postMessage({ kind: "movemaster.sets", token: ++setsToken, format }, location.origin);
+    setTimeout(() => {
+      if (bookState[format] === "loading") {
+        bookState[format] = "failed";
+        dexInfo();
+      }
+    }, 15e3);
+  }
+  function setsResult(token, r) {
+    const format = S().format;
+    if (token !== setsToken || isRandom(format)) return;
+    if (r?.sets) {
+      books[format] = convert(r.sets);
+      bookState[format] = Object.keys(books[format]).length ? "ready" : "failed";
+    } else bookState[format] = "failed";
+    cache = null;
+    dexInfo();
+  }
+  var bookFor = (f) => isRandom(f) ? db : books[f] || null;
+  function dexInfo() {
+    const f = S().format, b = bookFor(f);
+    $("#dexTitle").textContent = isRandom(f) ? "Random Battle sets" : "Smogon " + FORMATS[f].label + " sets";
+    $("#dexCount").textContent = b ? Object.keys(b).length + " forms" : bookState[f] === "loading" ? "Loading\u2026" : "Unavailable";
+    $("#find").dispatchEvent(new Event("input"));
+  }
   var records = [];
-  $("#export").onclick = () => download("TurnScout-decisions.json", records);
+  $("#export").onclick = () => download(NAME + "-decisions.json", records);
   $("#clearLog").onclick = () => {
     records = [];
     showHistory();
   };
   function record(rid, x, pick) {
-    const row = { game: rid.split("-").pop(), turn: x.turn, request: x.rq, forced: x.forced, me: status(x.me), foe: status(x.foe), reveals: x.foe.moves, entry: x.history?.entry, engine: $("#engine").textContent, choice: pick.label, reason: pick.why, original: pick.original, confidence: pick.prob, ranked: cache.ranked, submitted: false };
+    const row = { game: rid.split("-").pop(), format: S().format, turn: x.turn, request: x.rq, forced: x.forced, me: status(x.me), foe: status(x.foe), reveals: x.foe.moves, entry: x.history?.entry, engine: $("#engine").textContent, choice: pick.label, reason: pick.why, original: pick.original, confidence: pick.prob, ranked: cache.ranked, submitted: false };
     cache.log = row;
     records.push(row);
     if (records.length > 300) records.shift();
@@ -27343,8 +28061,10 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   var cache = null;
   var previousRoom = "";
   var session;
+  var leadSent = "";
   function lock(v) {
     $("#width").disabled = $("#limit").disabled = v;
+    syncControls();
   }
   function botStats() {
     const s = session;
@@ -27357,11 +28077,11 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   function stop(t) {
     $("#auto").checked = false;
     bound = "";
-    lock(false);
     previousRoom = "";
     cache = null;
     const old = session;
     session = null;
+    lock(false);
     if (old) {
       old.cancel();
       $("#progress").textContent = old.summary();
@@ -27374,31 +28094,37 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   $("#stop").onclick = () => stop("Stopped. Already submitted choices remain in Showdown.");
   var roleList = (roles) => roles.map((r) => '<details class="role"><summary><b>' + esc(r.role) + '</b><span class="pctpill">' + esc(r.pct) + "%</span></summary><p>" + esc(r.detail) + "</p></details>").join("");
   $("#find").oninput = (e) => {
-    const q = id(e.target.value);
-    $("#results").innerHTML = q ? Object.keys(db).filter((n) => id(n).includes(q)).sort((a, b) => (id(b) === q) - (id(a) === q)).slice(0, 8).map((n) => '<div class="dexmon"><div class="who">' + (S().sprites ? V.icon(n) : "") + '<div class="nm"><b>' + esc(n) + "</b><small>Level " + esc(db[n].level) + '</small></div><span style="flex:1"></span>' + V.typesOf({ name: n }).map((t) => V.badge(t, true)).join("") + "</div>" + roleList(db[n].sets) + (db[n].watch ? "<small>" + esc(db[n].watch) + "</small>" : "") + "</div>").join("") || '<p class="muted">No matching forms.</p>' : "";
+    const q = id(e.target.value), book = bookFor(S().format);
+    if (!book) {
+      $("#results").innerHTML = q ? '<p class="muted">' + (bookState[S().format] === "loading" ? "Loading Smogon sets\u2026" : "Smogon sets could not be downloaded. Check your connection and reload Showdown.") + "</p>" : "";
+      return;
+    }
+    $("#results").innerHTML = q ? Object.keys(book).filter((n) => id(n).includes(q)).sort((a, b) => (id(b) === q) - (id(a) === q)).slice(0, 8).map((n) => '<div class="dexmon"><div class="who">' + (S().sprites ? V.icon(n) : "") + '<div class="nm"><b>' + esc(n) + "</b><small>Level " + esc(book[n].level) + '</small></div><span style="flex:1"></span>' + V.typesOf({ name: n }).map((t) => V.badge(t, true)).join("") + "</div>" + roleList(book[n].sets) + (book[n].watch ? "<small>" + esc(book[n].watch) + "</small>" : "") + "</div>").join("") || '<p class="muted">No matching forms.</p>' : "";
   };
   var user = () => id(window.app?.user?.get?.("userid") || window.app?.user?.get?.("name") || window.PS?.user?.userid || document.querySelector("#userbar .username,.userbar .username")?.textContent || "");
   var allowed = () => $("#ok").checked && user() && user() === id($("#name").value);
   for (const el of [$("#name"), $("#ok")]) el.oninput = () => stop("Check the registered username before enabling.");
   $("#name").onchange = () => settings.set({ botName: $("#name").value.trim() });
   $("#auto").onchange = () => {
-    if (!$("#auto").checked) return stop("Stopped. Check Showdown for pending searches.");
+    if (!$("#auto").checked) return stop("Stopped. Check Showdown for pending searches and challenges.");
     if (!allowed()) {
       tab("bot");
       $("#account").open = true;
       return stop("Confirm the registered bot username before enabling.");
     }
-    const raw = $("#limit").value.trim(), width = Number($("#width").value);
+    const s = S(), raw = $("#limit").value.trim(), width = Number($("#width").value);
     if (raw && (!/^\d+$/.test(raw) || !Number.isSafeInteger(+raw) || +raw < 1) || !Number.isSafeInteger(width) || width < 1) return stop("Enter positive whole numbers or leave Game limit blank.");
+    if (s.mode === "challenge" && !id(s.challengeName)) return stop("Enter the username to challenge first.");
+    if (s.mode === "challenge" && id(s.challengeName) === user()) return stop("You can't challenge your own account.");
     bound = user();
+    session = new Session(raw ? Number(raw) : Infinity, width, { format: s.format, label: fmtLabel(s.format), random: isRandom(s.format), mode: s.mode, target: s.challengeName, allow: s.acceptFrom, team: s.teamName });
     lock(true);
-    session = new Session(raw ? Number(raw) : Infinity, width);
     cache = null;
     previousRoom = "";
     records = [];
     showHistory();
     botStats();
-    info("Automated mode on. Esc stops the session.");
+    info({ ladder: "Automated mode on. Searching ", accept: "Automated mode on. Accepting challenges in ", challenge: "Automated mode on. Challenging " + s.challengeName + " in " }[s.mode] + fmtLabel(s.format) + ". Esc stops it.");
     refresh();
   };
   var visible = (e) => e && e.isConnected && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden";
@@ -27409,18 +28135,24 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     }).filter((o) => Number.isInteger(o.pos) && o.pos >= 0 && o.pos < (o.type === "move" ? 4 : 6));
   }
   function current() {
-    const candidates = [...document.querySelectorAll('[id^="room-battle-gen9randombattle-"]')].filter(visible);
+    const candidates = [...document.querySelectorAll('[id^="room-battle-' + S().format + '-"]')].filter(visible);
     return candidates.find((el) => location.pathname === "/" + el.id.slice(5)) || (candidates.length === 1 ? candidates[0] : null);
   }
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      stop("Stopped. Check Showdown for any pending search.");
+      stop("Stopped. Check Showdown for any pending search or challenge.");
       return;
     }
     if (!e.isTrusted || !e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.target.closest?.("textarea,input,select,[contenteditable=true]") || ["INPUT", "SELECT", "TEXTAREA"].includes(root.activeElement?.tagName)) return;
-    if (S().toggleKey && (e.key === "t" || e.key === "T")) {
+    const k = e.key.toLowerCase();
+    if (S().toggleKey && k === "t") {
       e.preventDefault();
       collapse(!host.hasAttribute("mini"));
+      return;
+    }
+    if (S().overlayKey && k === "o") {
+      e.preventDefault();
+      $("#ovBtn").click();
       return;
     }
     if (!S().hotkeys || !["1", "2", "3", "4"].includes(e.key)) return;
@@ -27439,19 +28171,21 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       markHot();
     }
   }
-  var idle = (title, text) => '<div class="empty-state">' + svg.ball + "<b>" + esc(title) + "</b><small>" + esc(text) + "</small></div>";
+  var idle = (title, text2) => '<div class="empty-state">' + svg.ball + "<b>" + esc(title) + "</b><small>" + esc(text2) + "</small></div>";
   function buildLive(c) {
     const { x, a, error } = c, s = S(), o = { sprites: s.sprites }, sec = s.sections;
+    if (c.preview) return buildPreview(c);
     if (!x.me.name && !x.foe.name) return idle("Waiting for active Pok\xE9mon", "The panel fills in once both sides are on the field.");
     let h = "";
     if (x.limited) h += '<div class="callout">Limited log view. Automation is paused for this battle.</div>';
+    if (!isRandom(s.format) && !bookFor(s.format)) h += '<div class="callout">' + (bookState[s.format] === "loading" ? "Loading Smogon sets. Estimates use neutral spreads until then." : "Smogon sets are unavailable, so foe estimates use neutral spreads.") + "</div>";
     h += '<div class="vs">' + V.fighter(x.me, "me", o) + V.fighter(x.foe, "foe", o) + "</div>";
     if (a) {
       h += '<div class="card">' + V.speedStrip(a, x) + "</div>";
       if (x.history?.entry) h += '<div class="callout">' + esc(x.history.entry === "switch" ? "Opponent switched in by choice. Check coverage and immunities." : "Entry: " + x.history.entry) + "</div>";
       if (sec.moves && !x.forced && a.attacks.length) h += '<div class="card"><h3>Your moves<small>vs ' + esc(x.foe.name) + " at " + V.pct(x.foe.hp) + '%</small></h3><div class="mvs">' + a.attacks.map(([m, d], i) => V.dmgRow(m, d, x.foe.hp, { key: s.hotkeys ? i + 1 : null, pos: i })).join("") + "</div></div>";
       if (sec.threats) {
-        const watch = db[lookup(x.foe.name)]?.watch;
+        const book = bookFor(s.format) || db, watch = book[find(book, x.foe.name)]?.watch;
         h += '<div class="card threat"><h3>Opponent threats<small>vs you at ' + V.pct(x.me.hp) + "%</small></h3>";
         if (watch) h += '<p class="muted" style="margin:-2px 0 8px">' + esc(watch) + "</p>";
         if (!a.roles.length) h += `<div class="callout" style="margin-bottom:8px">Revealed moves don't match any known set. Estimates are uncertain.</div>`;
@@ -27473,6 +28207,13 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     }
     return h;
   }
+  function buildPreview(c) {
+    const o = { sprites: S().sprites };
+    let h = '<div class="card"><h3>Team Preview</h3><small>Their team</small>' + V.team(c.foes.map((n) => [n, 100, ""]), o, "");
+    h += '<small style="display:block;margin-top:8px">Your leads, best first</small><div class="mvs">';
+    h += c.leads.slice(0, 6).map((l, i) => '<div class="mv' + (i === 0 ? " hot" : "") + '"><div class="mv-top">' + (o.sprites ? V.icon(l.name) : "") + '<span class="mv-name">' + esc(l.name) + '</span><span class="num">' + (l.score > 0 ? "+" : "") + Math.round(l.score) + "</span></div></div>").join("");
+    return h + "</div></div>";
+  }
   function redraw() {
     if (cache?.x) render(buildLive(cache));
     renderRec();
@@ -27483,6 +28224,11 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   }
   function renderRec() {
     const el = $("#rec"), c = cache, s = S();
+    if (c?.preview) {
+      const l = c.leads[0];
+      el.innerHTML = l ? '<div class="rec calc"><div class="rec-main"><small>Suggested lead</small><strong>' + esc(l.name) + '</strong></div><div class="rec-why">' + esc(s.lead === "first" ? "Automated play leads with your first slot (Settings in the Play tab)." : l.why) + "</div></div>" : "";
+      return;
+    }
     if (!c?.x || !c.opts?.length || !c.x.participant) {
       el.innerHTML = "";
       return markHot();
@@ -27508,7 +28254,8 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     } else if (c.pending) {
       h += '<div class="rec wait"><div class="rec-main"><small>Gladion</small><strong>Thinking\u2026</strong></div>' + (calc ? '<div class="rec-why">Calculator leans <b>' + esc(calc.label) + "</b></div>" : "") + "</div>";
     } else if (c.pick) {
-      h += '<div class="rec calc"><div class="rec-main"><small>' + (c.lowConf ? "Calculator pick \xB7 Gladion under " + s.minConfidence + "% sure" : "Calculator pick") + "</small><strong>" + esc(c.pick.label) + '</strong></div><div class="rec-why">' + esc(c.pick.why) + "</div></div>";
+      const label = !isRandom(s.format) ? "Calculator pick \xB7 " + FORMATS[s.format].label : c.lowConf ? "Calculator pick \xB7 Gladion under " + s.minConfidence + "% sure" : "Calculator pick";
+      h += '<div class="rec calc"><div class="rec-main"><small>' + esc(label) + "</small><strong>" + esc(c.pick.label) + '</strong></div><div class="rec-why">' + esc(c.pick.why) + "</div></div>";
     }
     el.innerHTML = h;
     markHot();
@@ -27517,8 +28264,59 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     const p = cache?.pick;
     for (const m of root.querySelectorAll("#live .mv[data-pos]")) m.classList.toggle("hot", !!p && p.type === "move" && String(p.pos) === m.dataset.pos);
   }
+  function switchInfo(x, a, opts) {
+    if (!a) return null;
+    const out = {}, mid = (d) => {
+      const r = V.range(d);
+      return r ? (r[0] + r[1]) / 2 : 0;
+    };
+    for (const o of opts) {
+      if (o.type !== "switch") continue;
+      const p = x.side[o.pos];
+      if (!p?.hp) continue;
+      try {
+        const q = analyze({ ...x, me: { ...p, boosts: {} } });
+        out[o.pos] = { hit: Math.max(0, ...q.incoming.map(([, d]) => mid(d))), hp: p.hp };
+      } catch {
+      }
+    }
+    return out;
+  }
+  function paintOverlay(el) {
+    const s = S();
+    if (!el || !cache?.x || cache.preview || !s.overlay) {
+      ov.clear();
+      return;
+    }
+    ov.update({ settings: s, accent: settings.accent(s), el, x: cache.x, a: cache.a, opts: cache.opts, pick: cache.pick, ranked: cache.neural ? cache.ranked : null, switchInfo: cache.switchInfo });
+  }
+  function preview(el, room, rid, st) {
+    const buttons = [...el.querySelectorAll("button[name=chooseTeamPreview]")].filter((b) => visible(b) && !b.disabled);
+    if (!buttons.length) return false;
+    const x = read(room, el, isRandom());
+    const far = room?.battle?.farSide || room?.battle?.yourSide;
+    const foes = (far?.pokemon || []).map((p) => p.speciesForme || p.species?.name || p.name).filter(Boolean);
+    const key = "preview|" + rid + "|" + foes.join() + "|" + (x?.side || []).map((p) => p.name).join();
+    if (cache?.key !== key) {
+      const leads = x ? rankLeads({ ...x, book: bookFor(S().format) }, foes) : [];
+      cache = { key, preview: true, leads, foes, x, since: Date.now(), delay: S().thinkMs + Math.random() * S().jitter };
+      render(buildLive(cache));
+      renderRec();
+      ov.clear();
+      $("#turn").textContent = "Team Preview \xB7 " + FORMATS[S().format].label;
+    }
+    if ($("#auto").checked && st && allowed() && leadSent !== key && Date.now() - cache.since > cache.delay) {
+      const pos = S().lead === "first" || !cache.leads.length ? 0 : cache.leads[0].pos;
+      const b = buttons.find((b2) => Number(b2.value) === pos) || buttons[0];
+      leadSent = key;
+      Object.assign(st, { sent: room.request || room.battle?.request, rqid: room.request?.rqid });
+      info("Leading with " + (x?.side?.[pos]?.name || "slot " + (pos + 1)) + " \xB7 Esc to stop");
+      b.click();
+    }
+    return true;
+  }
   function tick() {
-    const el = current(), auto = $("#auto"), rid = el?.id.slice(5), s = S();
+    const el = current(), auto = $("#auto"), rid = el?.id.slice(5), s = S(), random = isRandom(s.format);
     if (bound && (!allowed() || user() !== bound)) return stop("Account changed. Automation stopped.");
     if (session) {
       const state = session.update(Date.now(), rid, [...document.querySelectorAll(".ps-overlay,.ps-popup")].some(visible));
@@ -27527,16 +28325,23 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       if (state.stop) return stop(state.stop);
       if (state.changing || el && !el.isConnected) return;
     }
-    if (s.neural && Date.now() - gl.checked > (gl.state === "online" ? 3e4 : 8e3)) health();
+    if (random && s.neural && Date.now() - gl.checked > (gl.state === "online" ? 3e4 : 8e3)) health();
+    if (!random) loadBook(s.format);
+    const wantMini = s.autoHide && !el;
+    if (wantMini !== autoMini) {
+      autoMini = wantMini;
+      paintMini();
+    }
     if (!el) {
-      $("#turn").textContent = "Gen 9 Random Battle";
-      render(idle("No battle open", "Open a Gen 9 Random Battle, or turn on automated mode in the Bot tab."));
+      $("#turn").textContent = fmtLabel();
+      render(idle("No battle open", "Open a " + fmtLabel() + " battle, or start automated play in the Play tab."));
       $("#rec").innerHTML = "";
       $("#engine").textContent = "Waiting for a turn";
       $("#engine").className = "";
       previousRoom = "";
       cache = null;
       glPaint();
+      ov.clear();
       return;
     }
     const room = roomFor(rid), st = session?.live.get(rid);
@@ -27548,6 +28353,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     }
     if (finished(room)) {
       $("#turn").textContent = "Battle finished";
+      ov.clear();
       return;
     }
     if (st && room.battlePaused) return;
@@ -27555,18 +28361,24 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       room.battle.seekTurn?.(Infinity);
       return;
     }
-    const x = read(room, el) || fallback(el);
+    if (!random && preview(el, room, rid, st)) return;
+    const x = read(room, el, random) || fallback(el);
     if (x.ended || el.querySelector("button[name=instantReplay],button[name=saveReplay]") && /won the battle!/.test(el.textContent)) {
       $("#turn").textContent = "Battle finished";
+      ov.clear();
       return;
     }
-    $("#turn").textContent = "Turn " + (x.turn || "\u2014") + (x.forced ? " \xB7 Switch in" : "");
+    const book = bookFor(s.format);
+    if (!random) x.book = book || {};
+    $("#turn").textContent = "Turn " + (x.turn || "\u2014") + (random ? "" : " \xB7 " + FORMATS[s.format].label) + (x.forced ? " \xB7 Switch in" : "");
     const opts = choices(el);
     if (opts.length && x.participant && !x.wait && x.foe.name && x.me.name && x.bench) x.history = remember(rid, x, el);
-    const key = [s.neural, s.tera].join() + rid + "|" + JSON.stringify(x) + "|" + opts.map((o) => o.type + o.pos);
+    const neuralOn = random && s.neural;
+    const key = [neuralOn, s.tera, !!book].join() + rid + "|" + JSON.stringify({ ...x, book: void 0 }) + "|" + opts.map((o) => o.type + o.pos);
     if (cache?.key !== key) {
       let a, pick, error = false;
-      if (x.foe.name && x.me.name && lookup(x.foe.name)) {
+      const known = x.foe.name && x.me.name && (random ? lookup(x.foe.name) : true);
+      if (known) {
         try {
           a = analyze(x);
           if (!x.limited && x.participant && opts.length && !x.wait) pick = plan(x, a, opts, x.turn - lastSwitch > 2);
@@ -27581,16 +28393,18 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
         if (sw) pick = { ...sw, label: x.side[sw.pos].name, why: "Required replacement" };
       }
       cache = { key, pick, calc: pick, a, x, opts, error, since: Date.now(), delay: s.thinkMs + Math.random() * s.jitter, token: ++serial };
+      if (s.overlay && s.ov.switches) cache.switchInfo = switchInfo(x, a, opts);
       render(buildLive(cache));
-      const pkt = s.neural && x.participant && !x.wait && opts.length && packet(room);
-      $("#engine").textContent = !s.neural ? "Calculator mode" : !opts.length ? "Waiting for turn" : !pkt ? "No protocol data \xB7 calculator" : "Evaluating locally\u2026";
+      const pkt = neuralOn && x.participant && !x.wait && opts.length && packet(room);
+      $("#engine").textContent = !random ? "Calculator \xB7 " + FORMATS[s.format].label : !s.neural ? "Calculator mode" : !opts.length ? "Waiting for turn" : !pkt ? "No protocol data \xB7 calculator" : "Evaluating locally\u2026";
       if (pkt) {
         cache.pending = true;
-        window.postMessage({ kind: "turnscout.ask", token: serial, packet: pkt, timeout: Math.max(600, s.timeout - 150) }, location.origin);
+        window.postMessage({ kind: "movemaster.ask", token: serial, packet: pkt, timeout: Math.max(600, s.timeout - 150) }, location.origin);
       }
       renderRec();
       glPaint();
     }
+    paintOverlay(el);
     if (cache.pending && Date.now() - cache.since <= s.timeout) return;
     if (cache.pending) {
       cache.pending = false;
@@ -27620,8 +28434,9 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       } else $("#engine").textContent = "No matching action \xB7 calculator";
       cache.result = null;
       renderRec();
+      paintOverlay(el);
     }
-    const backup = s.neural && !cache.neural && !cache.lowConf;
+    const backup = neuralOn && !cache.neural && !cache.lowConf;
     $("#engine").className = backup && opts.length ? "warn" : "";
     if (!cache.log && cache.pick && opts.length && x.participant && !x.wait && !room?.choice?.waiting && (!st?.sent || st.sent !== (room.request || room.battle?.request) || st.rqid !== x.rq)) record(rid, x, cache.pick);
     if (backup && !s.backup && auto.checked && opts.length) {
@@ -27654,12 +28469,14 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     lastLook = lookKey(s);
     $("#name").value = s.botName;
     place(s.pos);
-    collapse(s.collapsed);
+    paintMini();
     tab(s.tab);
     showHistory();
     glPaint();
+    loadBook(s.format);
+    dexInfo();
   }
-  info("Manual mode \xB7 local calculations");
+  info(NAME + " ready \xB7 " + fmtLabel());
   var ticking = false;
   function refresh() {
     if (ticking) return;
@@ -27667,7 +28484,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     try {
       tick();
     } catch (err) {
-      console.warn("TurnScout", err);
+      console.warn(NAME, err);
       info("Reader paused. Use Showdown controls.");
     } finally {
       ticking = false;
@@ -27675,11 +28492,16 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   }
   window.addEventListener("message", (e) => {
     if (e.source !== window || e.origin !== location.origin) return;
-    if (e.data?.kind === "turnscout.healthResult") {
+    const kind = e.data?.kind;
+    if (kind === "movemaster.healthResult") {
       if (e.data.token === healthToken) healthResult(e.data.result);
       return;
     }
-    if (e.data?.kind !== "turnscout.result" || !cache?.pending || e.data.token !== cache.token || Date.now() - cache.since > S().timeout) return;
+    if (kind === "movemaster.setsResult") {
+      setsResult(e.data.token, e.data.result);
+      return;
+    }
+    if (kind !== "movemaster.result" || !cache?.pending || e.data.token !== cache.token || Date.now() - cache.since > S().timeout) return;
     cache.pending = false;
     if (Array.isArray(e.data.result?.choices) && e.data.result.choices.length) {
       cache.result = e.data.result;
@@ -27693,6 +28515,9 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     glPaint();
     refresh();
   });
+  addEventListener("scroll", () => {
+    if (cache?.x && !cache.preview) paintOverlay(current());
+  }, true);
   setInterval(refresh, 250);
   refresh();
 })();

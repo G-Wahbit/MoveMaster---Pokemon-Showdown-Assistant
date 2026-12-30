@@ -1,34 +1,64 @@
 // Persistent, validated settings. Everything the panel remembers lives here.
-const KEY='turnscout.settings.v3'
+const KEY='movemaster.settings.v1'
+const LEGACY=['turnscout.settings.v3']
 
 const ACCENTS={
+ cosmic:['#ff7a1a','#ffc15e'],
  mint:['#5ef2c4','#38b6ff'],
  aqua:['#4cc9ff','#7b6cff'],
  violet:['#a78bfa','#f472b6'],
- ember:['#ff8a4c','#ff4d6d'],
+ ember:['#ff5f45','#ff2d6f'],
  gold:['#ffd166','#ff9f43'],
  rose:['#ff7eb6','#a78bfa'],
  lime:['#b8f35a','#2dd4bf']
 }
-const THEMES=['midnight','obsidian','aurora']
-const DENSITY=['cozy','compact']
+// Each theme has its own backdrop and its own particle style.
+const THEMES={
+ cosmic:{label:'Cosmic',particles:'embers',accent:'cosmic'},
+ midnight:{label:'Midnight',particles:'motes',accent:'aqua'},
+ aurora:{label:'Aurora',particles:'wisps',accent:'violet'},
+ sakura:{label:'Sakura',particles:'petals',accent:'rose'},
+ abyss:{label:'Abyss',particles:'bubbles',accent:'mint'},
+ obsidian:{label:'Obsidian',particles:'sparks',accent:'gold'}
+}
+const PARTICLES=['auto','embers','motes','wisps','petals','bubbles','sparks','fireflies']
+const FORMATS={
+ gen9randombattle:{label:'Random Battle',random:true},
+ gen9ou:{label:'OU',random:false},
+ gen9uu:{label:'UU',random:false},
+ gen9ru:{label:'RU',random:false}
+}
+const MODES=['ladder','accept','challenge']
+const ENUMS={theme:Object.keys(THEMES),density:['cozy','compact'],particleStyle:PARTICLES,format:Object.keys(FORMATS),mode:MODES,dock:['right','left'],
+ tab:['battle','bot','dex','log','settings'],accent:[...Object.keys(ACCENTS),'custom'],lead:['auto','first']}
 
 const defaults={
  // Engine
  neural:true,tera:true,backup:true,timeout:2200,minConfidence:0,showCalc:true,ranks:3,showEval:true,
+ // Play
+ format:'gen9randombattle',mode:'ladder',challengeName:'',acceptFrom:'',teamName:'',lead:'auto',
  // Automation
  thinkMs:450,jitter:0,
  // Display
- theme:'midnight',accent:'mint',customAccent:'',width:372,scale:100,opacity:94,blur:true,density:'cozy',motion:true,sprites:true,
+ theme:'cosmic',accent:'cosmic',customAccent:'',linkAccent:true,width:376,scale:100,opacity:94,blur:true,density:'cozy',motion:true,sprites:true,
+ dock:'right',autoHide:false,
  sections:{moves:true,threats:true,sets:true,field:true,teams:true},
+ // Particles
+ particles:true,particleStyle:'auto',particleDensity:60,particleSpeed:50,stars:true,shooting:true,glow:true,
+ // Overlay on the battle itself
+ overlay:true,overlayOpacity:96,overlayScale:100,
+ ov:{damage:true,pick:true,ranks:true,foe:true,speed:true,threat:true,switches:true},
  // Controls
- hotkeys:true,toggleKey:true,
+ hotkeys:true,toggleKey:true,overlayKey:true,
  // Remembered state
  botName:'',pos:null,collapsed:false,tab:'battle'
 }
 
-const ranges={timeout:[800,6000],minConfidence:[0,90],ranks:[1,6],thinkMs:[300,6000],jitter:[0,4000],width:[300,520],scale:[80,130],opacity:[60,100]}
+const ranges={timeout:[800,6000],minConfidence:[0,90],ranks:[1,6],thinkMs:[300,6000],jitter:[0,4000],width:[300,560],scale:[80,130],opacity:[60,100],
+ particleDensity:[5,100],particleSpeed:[5,100],overlayOpacity:[40,100],overlayScale:[80,140]}
+const NESTED=['sections','ov']
 const clamp=(v,[lo,hi])=>Math.min(hi,Math.max(lo,Math.round(v)))
+const clean=(v,n=64)=>String(v).replace(/[\u0000-\u001f<>]/g,'').slice(0,n)
 
 function sanitize(raw){
  const out=JSON.parse(JSON.stringify(defaults))
@@ -36,21 +66,18 @@ function sanitize(raw){
  for(const k of Object.keys(defaults)){
   const d=defaults[k],v=raw[k]
   if(v===undefined)continue
-  if(k==='sections'){
-   if(v&&typeof v==='object')for(const s of Object.keys(d))if(typeof v[s]==='boolean')out.sections[s]=v[s]
+  if(NESTED.includes(k)){
+   if(v&&typeof v==='object')for(const s of Object.keys(d))if(typeof v[s]==='boolean')out[k][s]=v[s]
   }else if(k==='pos'){
    if(v&&Number.isFinite(v.top)&&Number.isFinite(v.right))out.pos={top:Math.max(0,v.top),right:Math.max(0,v.right)}
   }else if(typeof d==='number'){
-   if(Number.isFinite(+v))out[k]=ranges[k]?clamp(+v,ranges[k]):+v
+   if(v!==null&&v!==''&&Number.isFinite(+v))out[k]=ranges[k]?clamp(+v,ranges[k]):+v
   }else if(typeof d==='boolean'){
    if(typeof v==='boolean')out[k]=v
   }else if(typeof v==='string'){
-   if(k==='theme'&&!THEMES.includes(v))continue
-   if(k==='accent'&&!ACCENTS[v]&&v!=='custom')continue
-   if(k==='density'&&!DENSITY.includes(v))continue
+   if(ENUMS[k]&&!ENUMS[k].includes(v))continue
    if(k==='customAccent'&&v&&!/^#[0-9a-f]{6}$/i.test(v))continue
-   if(k==='tab'&&!['battle','bot','dex','log','settings'].includes(v))continue
-   out[k]=v.slice(0,64)
+   out[k]=k==='acceptFrom'?clean(v,400):clean(v,64)
   }
  }
  return out
@@ -58,25 +85,48 @@ function sanitize(raw){
 
 function store(){try{return window.localStorage}catch{return null}}
 function load(){
- try{return sanitize(JSON.parse(store()?.getItem(KEY)||'null'))}catch{return sanitize(null)}
+ const ls=store()
+ try{
+  const raw=ls?.getItem(KEY)
+  if(raw)return sanitize(JSON.parse(raw))
+  // Carry settings over from TurnScout, but start on the new MoveMaster look.
+  for(const k of LEGACY){
+   const old=ls?.getItem(k)
+   if(old){const o=JSON.parse(old);delete o.theme;delete o.accent;delete o.width;return sanitize(o)}
+  }
+ }catch{}
+ return sanitize(null)
 }
 
 const listeners=new Set()
 let current=load()
 function get(){return current}
 function set(patch){
- current=sanitize({...current,...patch,sections:{...current.sections,...(patch.sections||{})}})
+ const next={...current,...patch}
+ for(const n of NESTED)next[n]={...current[n],...(patch[n]||{})}
+ current=sanitize(next)
  try{store()?.setItem(KEY,JSON.stringify(current))}catch{}
- for(const fn of listeners)try{fn(current)}catch(e){console.warn('TurnScout settings',e)}
+ for(const fn of listeners)try{fn(current)}catch(e){console.warn('MoveMaster settings',e)}
  return current
 }
 function reset(keep=[]){
  const kept=Object.fromEntries(keep.map(k=>[k,current[k]]))
  current=sanitize(null);return set(kept)
 }
+// Puts a group of keys back to their defaults.
+function resetKeys(keys){
+ const patch={}
+ for(const k of keys){
+  const [a,b]=k.split('.')
+  if(b)patch[a]={...(patch[a]||{}),[b]:defaults[a][b]}
+  else patch[a]=JSON.parse(JSON.stringify(defaults[a]))
+ }
+ return set(patch)
+}
 function on(fn){listeners.add(fn);return()=>listeners.delete(fn)}
 function accent(s=current){
  if(s.accent==='custom'&&s.customAccent)return [s.customAccent,s.customAccent]
- return ACCENTS[s.accent]||ACCENTS.mint
+ return ACCENTS[s.accent]||ACCENTS.cosmic
 }
-module.exports={get,set,reset,on,sanitize,defaults,accent,ACCENTS,THEMES,ranges,KEY}
+function particleStyle(s=current){return s.particleStyle==='auto'?THEMES[s.theme]?.particles||'embers':s.particleStyle}
+module.exports={get,set,reset,resetKeys,on,sanitize,defaults,accent,particleStyle,ACCENTS,THEMES,FORMATS,MODES,PARTICLES,ranges,KEY,LEGACY}

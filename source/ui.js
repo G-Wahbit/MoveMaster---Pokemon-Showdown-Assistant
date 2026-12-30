@@ -1,55 +1,78 @@
-const {db,lookup,analyze,id}=require('./core')
+const {db,lookup,find,analyze,id}=require('./core')
 const {read,fallback}=require('./reader')
 const {plan}=require('./policy')
 const {remember}=require('./memory')
 const {packet,select}=require('./link')
 const {Session,roomFor,finished}=require('./session')
+const {rankLeads}=require('./leads')
+const {convert}=require('./smogon')
 const settings=require('./settings')
+const particles=require('./particles')
+const overlay=require('./overlay')
 const V=require('./view')
 const css=require('./style')
 const {esc}=V
 const S=()=>settings.get()
-const VERSION='3.0'
+const VERSION='4.0'
+const NAME='MoveMaster'
+const FORMATS=settings.FORMATS
+const isRandom=(f=S().format)=>!!FORMATS[f]?.random
+const fmtLabel=(f=S().format)=>'Gen 9 '+(FORMATS[f]?.label||f)
 
 // ─── Shell ────────────────────────────────────────────────────────────────
 let serial=0
 const host=document.createElement('div')
-host.id='turnscout'
+host.id='movemaster'
 document.documentElement.append(host)
 const root=host.attachShadow({mode:'open'})
 
 const svg={
- logo:'<svg viewBox="0 0 24 24" fill="none" stroke="#04121a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5.2M15.3 12h5.2"/><circle cx="12" cy="12" r="3"/></svg>',
+ logo:'<svg viewBox="0 0 24 24" fill="none" stroke="#140800" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l2.3 5.6 6 .5-4.6 3.9 1.4 5.9L12 15.6l-5.1 3.1 1.4-5.9-4.6-3.9 6-.5z"/><circle cx="12" cy="11.6" r="2.1" fill="#140800" stroke="none"/></svg>',
  min:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg>',
  max:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg>',
  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+ eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
  bolt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
- ball:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".7"><circle cx="24" cy="24" r="19"/><path d="M5 24h13M30 24h13"/><circle cx="24" cy="24" r="6"/></svg>'
+ ball:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".7"><path d="M24 5l5 12.4 13.3 1-10.2 8.6 3.2 13L24 33.1 12.7 40l3.2-13L5.7 18.4l13.3-1z"/></svg>'
 }
 
 const toggle=(k,label,desc,idAttr)=>'<div class="field"><div><span>'+label+'</span>'+(desc?'<small>'+desc+'</small>':'')+'</div><label class="sw"><input type="checkbox" data-k="'+k+'"'+(idAttr?' id="'+idAttr+'"':'')+'><i></i></label></div>'
 const slider=(k,label,desc,[min,max,step],unit)=>'<div class="field col"><div><span>'+label+'</span>'+(desc?'<small>'+desc+'</small>':'')+'</div><div class="slider"><input type="range" data-k="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" data-unit="'+unit+'"><output data-for="'+k+'"></output></div></div>'
 const seg=(k,label,desc,options)=>'<div class="field col"><div><span>'+label+'</span>'+(desc?'<small>'+desc+'</small>':'')+'</div><div class="seg" data-seg="'+k+'">'+options.map(([v,t])=>'<button type="button" data-v="'+v+'">'+t+'</button>').join('')+'</div></div>'
+const dropdown=(k,label,desc,options)=>'<div class="field"><div><span>'+label+'</span>'+(desc?'<small>'+desc+'</small>':'')+'</div><select class="short" data-sel="'+k+'">'+options.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select></div>'
+const text=(k,label,desc,ph)=>'<div class="field col"><div><span>'+label+'</span>'+(desc?'<small>'+desc+'</small>':'')+'</div><input type="text" data-txt="'+k+'" placeholder="'+ph+'" spellcheck="false" autocomplete="off"></div>'
+const card=(title,body,reset)=>'<div class="card" data-card>'+'<h3>'+title+(reset?'<button class="btn ghost" data-reset="'+reset+'" title="Put this section back to defaults">Reset</button>':'')+'</h3>'+body+'</div>'
+const checks=(group,items)=>'<div class="checks">'+items.map(([k,t])=>'<label><input type="checkbox" data-k="'+group+'.'+k+'">'+t+'</label>').join('')+'</div>'
 
 const accents=Object.entries(settings.ACCENTS).map(([k,[a,b]])=>'<button type="button" class="swatch" data-accent="'+k+'" title="'+k[0].toUpperCase()+k.slice(1)+'" style="--s1:'+a+';--s2:'+b+'"></button>').join('')
  +'<label class="swatch custom" data-accent="custom" title="Custom colour"><input type="color" id="customAccent"></label>'
+const themeTiles=Object.entries(settings.THEMES).map(([k,t])=>'<button type="button" class="theme-tile" data-theme="'+k+'"><i class="th-'+k+'"></i><span>'+t.label+'</span></button>').join('')
+const PSTYLES=[['auto','Theme default'],['embers','Embers'],['motes','Stardust'],['wisps','Wisps'],['petals','Petals'],['bubbles','Bubbles'],['sparks','Sparks'],['fireflies','Fireflies']]
 
 root.innerHTML='<style>'+css+'</style>'
-+'<div class="panel"><div class="grip" id="grip" title="Drag to resize"></div>'
-+'<header id="drag"><div class="logo">'+svg.logo+'</div><div class="brand"><b>Turn<span>Scout</span></b><small id="turn">Gen 9 Random Battle</small></div>'
++'<div class="panel"><canvas class="fx" id="fx" aria-hidden="true"></canvas><div class="grip" id="grip" title="Drag to resize"></div>'
++'<header id="drag"><div class="logo">'+svg.logo+'</div><div class="brand"><b>Move<span>Master</span></b><small id="turn">'+fmtLabel()+'</small></div>'
 +'<div class="gl" id="gl" data-s="checking" title="Gladion engine status. Click to check again."><i></i><span id="glText">Gladion</span></div>'
++'<button class="icon-btn" id="ovBtn" aria-label="Battle overlay" title="Battle overlay (Alt+O)">'+svg.eye+'</button>'
 +'<button class="icon-btn" id="gear" aria-label="Settings" title="Settings">'+svg.gear+'</button>'
 +'<button class="icon-btn" id="min" aria-label="Collapse" title="Collapse (Alt+T)">'+svg.min+'</button></header>'
-+'<nav role="tablist">'+[['battle','Battle'],['bot','Bot'],['dex','Dex'],['log','Log'],['settings','Settings']].map(([k,t])=>'<button role="tab" data-tab="'+k+'">'+t+(k==='log'?'<span class="count" id="logCount">0</span>':'')+'</button>').join('')+'</nav>'
++'<nav role="tablist">'+[['battle','Battle'],['bot','Play'],['dex','Dex'],['log','Log'],['settings','Settings']].map(([k,t])=>'<button role="tab" data-tab="'+k+'">'+t+(k==='log'?'<span class="count" id="logCount">0</span>':'')+'</button>').join('')+'</nav>'
 +'<main>'
 // Battle
 +'<section class="tab" data-tab="battle"><div id="rec"></div><div id="live" class="stack"></div></section>'
-// Bot
+// Play
 +'<section class="tab" data-tab="bot">'
++'<div class="card"><h3>Format</h3><div class="seg" data-seg="format">'+Object.entries(FORMATS).map(([k,f])=>'<button type="button" data-v="'+k+'">'+(f.random?'Randoms':f.label)+'</button>').join('')+'</div>'
++'<small id="formatNote" class="note"></small>'
++'<div id="teamRow">'+text('teamName','Team','The Teambuilder team to use. Blank uses the first team saved for this format.','First matching team')
++seg('lead','Lead at Team Preview','',[['auto','Best matchup'],['first','First slot']])+'</div></div>'
 +'<div class="card"><h3><span><span class="live-dot" id="botDot" hidden></span>Automated play</span><button class="btn danger" id="stop">Stop</button></h3>'
 +'<div class="stat-grid"><div class="stat"><b id="stDone">0</b><small>Completed</small></div><div class="stat"><b id="stLive">0</b><small>Active</small></div><div class="stat"><b id="stLimit">∞</b><small>Limit</small></div></div>'
 +'<p id="progress"></p>'
-+'<div class="field"><div><span>Automated mode</span><small>Plays the visible battle and queues more. Esc stops it.</small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div>'
++'<div class="field col"><div><span>How games start</span></div><div class="seg" data-seg="mode"><button type="button" data-v="ladder">Ladder search</button><button type="button" data-v="accept">Accept challenges</button><button type="button" data-v="challenge">Challenge a player</button></div></div>'
++'<div data-mode="challenge">'+text('challengeName','Player to challenge','Sends one challenge per game, in the format above. Stops if they decline.','Showdown username')+'</div>'
++'<div data-mode="accept">'+text('acceptFrom','Only accept from','Optional. Usernames separated by commas. Blank accepts anyone challenging in the format above.','Anyone')+'</div>'
++'<div class="field"><div><span>Automated mode</span><small>Plays the visible battle and starts more games. Esc stops it.</small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div>'
 +'<div class="field"><div><span>Game limit</span><small>Blank runs until you stop it. Counts active games.</small></div><input id="limit" class="short" type="text" inputmode="numeric" placeholder="Unlimited"></div>'
 +'<div class="field"><div><span>Concurrent games</span><small>The panel switches rooms to play each one.</small></div><input id="width" class="short" type="number" min="1" step="1" value="1"></div>'
 +'</div>'
@@ -58,55 +81,62 @@ root.innerHTML='<style>'+css+'</style>'
 +'<div class="field col"><div><span>Bot username</span><small>Must match the account you are logged in as.</small></div><input type="text" id="name" placeholder="Registered bot username" autocomplete="off" spellcheck="false"></div>'
 +'<div class="field"><div><span>I confirm this bot is registered</span><small>Checked against your local username, not the server registry.</small></div><label class="sw"><input type="checkbox" id="ok"><i></i></label></div>'
 +'</details></div>'
-+'<div class="callout info">Stop does not undo a submitted turn or cancel a pending search. Cancel those in Showdown itself.</div>'
++'<div class="callout info">Stop does not undo a submitted turn, an accepted challenge or a pending search. Cancel those in Showdown itself.</div>'
 +'</section>'
 // Dex
-+'<section class="tab" data-tab="dex"><div class="card"><h3>Random Battle sets<span class="pctpill">'+Object.keys(db).length+' forms</span></h3><input id="find" type="text" placeholder="Search Pokémon…" spellcheck="false" autocomplete="off"><div id="results" class="res"></div></div></section>'
++'<section class="tab" data-tab="dex"><div class="card"><h3><span id="dexTitle">Random Battle sets</span><span class="pctpill" id="dexCount"></span></h3><input id="find" type="text" placeholder="Search Pokémon…" spellcheck="false" autocomplete="off"><div id="results" class="res"></div></div></section>'
 // Log
 +'<section class="tab" data-tab="log"><div class="card"><h3>Decision log<span class="btns"><button class="btn" id="clearLog">Clear</button><button class="btn primary" id="export" title="Download the log as JSON">Save</button></span></h3><div id="history" class="log"></div></div>'
 +'<div class="callout info">Up to 300 turns are kept until the page reloads. Save them before you close Showdown.</div></section>'
 // Settings
 +'<section class="tab" data-tab="settings">'
-+'<div class="card"><h3>Gladion engine<button class="btn" id="ping">Test connection</button></h3><small id="pingInfo">Gladion runs on this computer at 127.0.0.1:18741.</small>'
-+toggle('neural','Use Gladion 1.1','Neural policy ranks every legal action. Off uses the calculator only.','neural')
-+toggle('tera','Allow model Tera','Lets Gladion pick Terastallize plays.','tera')
-+toggle('backup','Calculator if offline','In automated mode, plays the calculator pick when Gladion is unavailable.','backup')
-+slider('timeout','Response timeout','How long to wait for Gladion before falling back.',[800,6000,100],'ms')
-+slider('minConfidence','Minimum confidence','Below this, the calculator pick is used instead. Off always trusts Gladion.',[0,90,5],'%')
-+slider('ranks','Ranked actions shown','',[1,6,1],'')
-+toggle('showCalc','Compare with calculator','Shows whether the calculator agrees with Gladion.')
-+toggle('showEval','Show position eval','Gladion\'s value head: expected outcome, not a win chance.')
-+'</div>'
-+'<div class="card"><h3>Automation</h3>'
-+slider('thinkMs','Think time','Minimum wait before submitting a choice.',[300,6000,50],'ms')
-+slider('jitter','Random extra delay','Adds up to this much on top, so turns feel less mechanical.',[0,4000,50],'ms')
-+'</div>'
-+'<div class="card"><h3>Appearance</h3>'
-+'<div class="field col"><div><span>Accent</span></div><div class="swatches" id="swatches">'+accents+'</div></div>'
-+seg('theme','Theme','',[['midnight','Midnight'],['obsidian','Obsidian'],['aurora','Aurora']])
-+seg('density','Density','',[['cozy','Cozy'],['compact','Compact']])
-+slider('width','Panel width','You can also drag the panel\'s left edge.',[300,520,4],'px')
-+slider('scale','Scale','',[80,130,5],'%')
-+slider('opacity','Opacity','',[60,100,1],'%')
-+toggle('blur','Frosted glass','Blurs the battle behind the panel.')
-+toggle('motion','Animations','Bars and cards animate in.')
-+toggle('sprites','Pokémon icons','Uses Showdown\'s own icon sheet.')
-+'</div>'
-+'<div class="card"><h3>Battle view sections</h3><div class="checks">'
-+[['moves','Your moves'],['threats','Opponent threats'],['sets','Likely sets'],['field','Field and hazards'],['teams','Team overview']].map(([k,t])=>'<label><input type="checkbox" data-k="sections.'+k+'">'+t+'</label>').join('')
-+'</div></div>'
-+'<div class="card"><h3>Controls</h3>'
-+toggle('hotkeys','Alt + 1–4 picks a move','Works outside chat and text boxes.')
-+toggle('toggleKey','Alt + T collapses the panel','')
-+'<small>Escape always stops automated play.</small></div>'
++'<input type="text" id="setFind" class="search" placeholder="Search settings…" spellcheck="false" autocomplete="off">'
++card('Gladion engine<button class="btn ghost" id="ping">Test</button>','<small id="pingInfo" class="note">Gladion runs on this computer at 127.0.0.1:18741. It plays Random Battle only.</small>'
+ +toggle('neural','Use Gladion 1.1','Neural policy ranks every legal action in Random Battle. Off uses the calculator only.','neural')
+ +toggle('tera','Allow model Tera','Lets Gladion pick Terastallize plays.','tera')
+ +toggle('backup','Calculator if offline','In automated mode, plays the calculator pick when Gladion is unavailable.','backup')
+ +slider('timeout','Response timeout','How long to wait for Gladion before falling back.',[800,6000,100],'ms')
+ +slider('minConfidence','Minimum confidence','Below this, the calculator pick is used instead. Off always trusts Gladion.',[0,90,5],'%')
+ +slider('ranks','Ranked actions shown','',[1,6,1],'')
+ +toggle('showCalc','Compare with calculator','Shows whether the calculator agrees with Gladion.')
+ +toggle('showEval','Show position eval','Gladion\'s value head: expected outcome, not a win chance.'),
+ 'neural,tera,backup,timeout,minConfidence,ranks,showCalc,showEval')
++card('Battle overlay',toggle('overlay','Show on the battle','Draws MoveMaster\'s read onto Showdown\'s battle screen. Alt+O toggles it.')
+ +checks('ov',[['damage','Damage on moves'],['pick','Glow on the pick'],['ranks','Gladion ranks'],['switches','Switch-in damage'],['foe','Foe set read'],['speed','Speed check'],['threat','Top threat']])
+ +slider('overlayOpacity','Overlay opacity','',[40,100,1],'%')+slider('overlayScale','Overlay size','',[80,140,5],'%'),
+ 'overlay,ov,overlayOpacity,overlayScale')
++card('Theme','<div class="themes" id="themes">'+themeTiles+'</div>'
+ +'<div class="field col"><div><span>Accent</span></div><div class="swatches" id="swatches">'+accents+'</div></div>'
+ +toggle('linkAccent','Accent follows theme','Picking a theme also picks its matching accent.'),
+ 'theme,accent,customAccent,linkAccent')
++card('Particles',toggle('particles','Ambient particles','Slow, calm motion behind the panel. Pauses when the panel is collapsed or hidden.')
+ +dropdown('particleStyle','Style','',PSTYLES)
+ +slider('particleDensity','Amount','',[5,100,5],'%')+slider('particleSpeed','Speed','',[5,100,5],'%')
+ +toggle('stars','Twinkling stars','')+toggle('shooting','Shooting stars','A rare streak every few seconds.')+toggle('glow','Soft glow','Particles add light instead of paint.'),
+ 'particles,particleStyle,particleDensity,particleSpeed,stars,shooting,glow')
++card('Panel',seg('density','Density','',[['cozy','Cozy'],['compact','Compact']])
+ +seg('dock','Snap to side','',[['right','Right'],['left','Left']])
+ +slider('width','Panel width','You can also drag the panel\'s inner edge.',[300,560,4],'px')
+ +slider('scale','Scale','',[80,130,5],'%')+slider('opacity','Opacity','',[60,100,1],'%')
+ +toggle('blur','Frosted glass','Blurs the battle behind the panel.')+toggle('motion','Animations','Bars, cards and particles move.')
+ +toggle('sprites','Pokémon icons','Uses Showdown\'s own icon sheet.')+toggle('autoHide','Collapse outside battles','Opens again when a battle starts.'),
+ 'density,dock,width,scale,opacity,blur,motion,sprites,autoHide')
++card('Battle view sections',checks('sections',[['moves','Your moves'],['threats','Opponent threats'],['sets','Likely sets'],['field','Field and hazards'],['teams','Team overview']]),'sections')
++card('Automation',slider('thinkMs','Think time','Minimum wait before submitting a choice.',[300,6000,50],'ms')
+ +slider('jitter','Random extra delay','Adds up to this much on top, so turns feel less mechanical.',[0,4000,50],'ms'),'thinkMs,jitter')
++card('Controls',toggle('hotkeys','Alt + 1–4 picks a move','Works outside chat and text boxes.')
+ +toggle('toggleKey','Alt + T collapses the panel','')+toggle('overlayKey','Alt + O toggles the overlay','')
+ +'<small>Escape always stops automated play.</small>','hotkeys,toggleKey,overlayKey')
 +'<div class="card"><h3>Your settings</h3><div class="btns grid2"><button class="btn" id="exportSettings">Export</button><button class="btn" id="importSettings">Import</button><button class="btn" id="resetPos">Reset position</button><button class="btn danger" id="resetAll">Reset all</button></div><input type="file" id="importFile" accept="application/json,.json" hidden></div>'
-+'<small style="text-align:center;display:block">TurnScout '+VERSION+' · Gladion v1.1 by Panure and SlimSeb · Calculations by @smogon/calc</small>'
++'<small class="credits">'+NAME+' '+VERSION+' · Gladion v1.1 by Panure and SlimSeb · Calculations by @smogon/calc · OU, UU and RU sets from Smogon via data.pkmn.cc</small>'
 +'</section>'
 +'</main>'
 +'<footer>'+svg.bolt+'<span id="info" role="status"></span><span id="engine">Waiting for a turn</span></footer></div>'
 
 const $=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)]
 const info=t=>{$('#info').textContent=t;$('#info').title=t}
+const fx=particles.create($('#fx'))
+const ov=overlay.create()
 
 // ─── Settings binding ────────────────────────────────────────────────────
 const getPath=(s,k)=>k.includes('.')?s[k.split('.')[0]][k.split('.')[1]]:s[k]
@@ -122,9 +152,18 @@ function syncControls(s=S()){
   if(el.type==='checkbox')el.checked=!!v
   else if(el.type==='range'){el.value=v;el.style.setProperty('--p',(100*(v-el.min)/(el.max-el.min))+'%');const o=root.querySelector('output[data-for="'+el.dataset.k+'"]');if(o)o.textContent=fmtVal(el.dataset.k,v,el.dataset.unit)}
  }
+ for(const el of $$('[data-sel]'))el.value=s[el.dataset.sel]
+ for(const el of $$('[data-txt]'))if(root.activeElement!==el)el.value=s[el.dataset.txt]
  for(const g of $$('[data-seg]'))for(const b of g.querySelectorAll('button'))b.setAttribute('aria-pressed',String(s[g.dataset.seg]===b.dataset.v))
  for(const b of $$('[data-accent]'))b.setAttribute('aria-pressed',String(s.accent===b.dataset.accent))
+ for(const b of $$('[data-theme]'))b.setAttribute('aria-pressed',String(s.theme===b.dataset.theme))
+ for(const el of $$('[data-mode]'))el.hidden=el.dataset.mode!==s.mode
+ $('#teamRow').hidden=isRandom(s.format)
+ $('#formatNote').textContent=isRandom(s.format)?'Gladion and the Random Battle set list. Laddering uses the format picked on Home.':'Calculator with Smogon\'s '+FORMATS[s.format].label+' sets. Gladion only knows Random Battle, so it sits this format out. You need '+({OU:'an',UU:'a',RU:'an'}[FORMATS[s.format].label]||'a')+' '+FORMATS[s.format].label+' team in the Teambuilder.'
  $('#customAccent').value=s.customAccent||settings.accent(s)[0]
+ $('#ovBtn').classList.toggle('on',s.overlay)
+ const lock=!!session
+ for(const el of $$('[data-seg=format] button,[data-seg=mode] button,[data-txt=challengeName],[data-txt=acceptFrom],[data-txt=teamName]'))el.disabled=lock
 }
 function applyLook(s=S()){
  const [a1,a2]=settings.accent(s)
@@ -132,6 +171,13 @@ function applyLook(s=S()){
  host.style.setProperty('--w',s.width+'px');host.style.setProperty('--scale',String(s.scale/100));host.style.setProperty('--alpha',String(s.opacity/100))
  host.setAttribute('theme',s.theme);host.setAttribute('density',s.density)
  host.toggleAttribute('blur',s.blur);host.toggleAttribute('nomotion',!s.motion)
+ fxPaint(s)
+}
+function fxPaint(s=S()){
+ const [c1,c2]=settings.accent(s)
+ const on=s.particles&&s.motion&&!host.hasAttribute('mini')
+ $('#fx').hidden=!s.particles
+ fx.configure({style:settings.particleStyle(s),density:s.particleDensity,speed:s.particleSpeed,c1,c2,stars:s.stars,shooting:s.shooting,glow:s.glow,running:on})
 }
 for(const el of $$('[data-k]')){
  el.addEventListener(el.type==='range'?'input':'change',()=>{
@@ -139,14 +185,32 @@ for(const el of $$('[data-k]')){
   settings.set(patchFor(el.dataset.k,v))
  })
 }
-for(const g of $$('[data-seg]'))g.onclick=e=>{const b=e.target.closest('button');if(b)settings.set({[g.dataset.seg]:b.dataset.v})}
+for(const el of $$('[data-sel]'))el.onchange=()=>settings.set({[el.dataset.sel]:el.value})
+for(const el of $$('[data-txt]'))el.onchange=()=>settings.set({[el.dataset.txt]:el.value.trim()})
+for(const g of $$('[data-seg]'))g.onclick=e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return
+ const k=g.dataset.seg,v=b.dataset.v
+ if(k==='dock')return dock(v)
+ settings.set({[k]:v})
+}
 $('#swatches').onclick=e=>{const b=e.target.closest('button[data-accent]');if(b)settings.set({accent:b.dataset.accent})}
+$('#themes').onclick=e=>{const b=e.target.closest('[data-theme]');if(!b)return;const t=b.dataset.theme;settings.set({theme:t,...(S().linkAccent?{accent:settings.THEMES[t].accent}:{})})}
 $('#customAccent').oninput=e=>settings.set({accent:'custom',customAccent:e.target.value})
+for(const b of $$('[data-reset]'))b.onclick=()=>{settings.resetKeys(b.dataset.reset.split(','));info('Section reset to defaults.')}
+$('#setFind').oninput=e=>{
+ const q=e.target.value.trim().toLowerCase()
+ for(const c of $$('[data-tab=settings] .card')){
+  let any=!q||c.querySelector('h3')?.textContent.toLowerCase().includes(q)
+  for(const f of c.querySelectorAll('.field,.checks label,.themes,.swatches')){const hit=!q||any||f.textContent.toLowerCase().includes(q);f.hidden=!hit;any=any||hit&&!!q}
+  c.hidden=!!q&&!any
+ }
+}
 const lookKey=s=>JSON.stringify([s.sprites,s.sections,s.hotkeys,s.ranks,s.showCalc,s.showEval,s.minConfidence])
-let lastLook=''
+let lastLook='',lastFormat=S().format
 settings.on(s=>{
  applyLook(s);syncControls(s);fit()
  if(lookKey(s)!==lastLook){lastLook=lookKey(s);redraw()}
+ if(s.format!==lastFormat){lastFormat=s.format;cache=null;previousRoom='';$('#turn').textContent=fmtLabel();loadBook(s.format);dexInfo()}
  glPaint()
 })
 
@@ -158,10 +222,17 @@ function tab(name){
 }
 $('nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)tab(b.dataset.tab)}
 $('#gear').onclick=()=>tab(S().tab==='settings'?'battle':'settings')
-function collapse(v){
+$('#ovBtn').onclick=()=>{settings.set({overlay:!S().overlay});info(S().overlay?'Battle overlay on.':'Battle overlay off.')}
+let autoMini=false
+function paintMini(){
+ const v=S().collapsed||autoMini
  host.toggleAttribute('mini',v);$('#min').innerHTML=v?svg.max:svg.min
- $('#min').setAttribute('aria-label',v?'Expand':'Collapse')
+ $('#min').setAttribute('aria-label',v?'Expand':'Collapse');fxPaint()
+}
+function collapse(v){
+ if(!v)autoMini=false
  if(S().collapsed!==v)settings.set({collapsed:v})
+ paintMini()
 }
 $('#min').onclick=()=>collapse(!host.hasAttribute('mini'))
 function place(pos){
@@ -171,6 +242,11 @@ function place(pos){
   host.style.right=Math.max(0,Math.min(Math.max(0,innerWidth-120),pos.right))+'px'
  }
  fit()
+}
+function dock(side){
+ const w=host.getBoundingClientRect().width||S().width
+ const pos={top:S().pos?.top??120,right:side==='left'?Math.max(0,innerWidth-w-16):16}
+ settings.set({dock:side,pos});place(pos)
 }
 // Keep the panel inside the window: the scrolling body gets whatever height is left below the header.
 function fit(){
@@ -190,34 +266,34 @@ $('header').onpointerdown=e=>{
 }
 $('#grip').onpointerdown=e=>{
  if(e.button!==0)return
- const g=$('#grip'),start=S().width,scale=S().scale/100
+ const g=$('#grip'),start=S().width,scale=S().scale/100,left=S().dock!=='left'
  g.setPointerCapture?.(e.pointerId)
- g.onpointermove=v=>{host.style.setProperty('--w',Math.max(300,Math.min(520,start+(e.clientX-v.clientX)/scale))+'px')}
+ g.onpointermove=v=>{host.style.setProperty('--w',Math.max(300,Math.min(560,start+(left?e.clientX-v.clientX:v.clientX-e.clientX)/scale))+'px')}
  g.onlostpointercapture=()=>{g.onpointermove=null;settings.set({width:parseFloat(host.style.getPropertyValue('--w'))||start})}
 }
-addEventListener('resize',()=>place(S().pos))
+addEventListener('resize',()=>{const s=S();if(s.pos&&s.dock==='left')dock('left');else place(s.pos)})
 
 // ─── Settings data ───────────────────────────────────────────────────────
 function download(name,data){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
  const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
-$('#exportSettings').onclick=()=>download('TurnScout-settings.json',{turnscout:VERSION,settings:S()})
+$('#exportSettings').onclick=()=>download(NAME+'-settings.json',{movemaster:VERSION,settings:S()})
 $('#importSettings').onclick=()=>$('#importFile').click()
 $('#importFile').onchange=async e=>{
  const f=e.target.files?.[0];e.target.value=''
- if(!f||f.size>50000)return info('That file is not a TurnScout settings export.')
+ if(!f||f.size>50000)return info('That file is not a '+NAME+' settings export.')
  try{
   const raw=JSON.parse(await f.text())
   const s=settings.set(settings.sanitize(raw.settings||raw))
   $('#name').value=s.botName;place(s.pos);collapse(s.collapsed);tab('settings')
   info('Settings imported.')
- }catch{info('That file is not a TurnScout settings export.')}
+ }catch{info('That file is not a '+NAME+' settings export.')}
 }
-$('#resetPos').onclick=()=>{settings.set({pos:null});place(null);info('Panel position reset.')}
+$('#resetPos').onclick=()=>{settings.set({pos:null,dock:'right'});place(null);info('Panel position reset.')}
 let resetArmed=0
 $('#resetAll').onclick=()=>{
- if(Date.now()-resetArmed>3000){resetArmed=Date.now();$('#resetAll').textContent='Click again to reset';setTimeout(()=>{$('#resetAll').textContent='Reset all'},3000);return}
+ if(Date.now()-resetArmed>3000){resetArmed=Date.now();$('#resetAll').textContent='Click again';setTimeout(()=>{$('#resetAll').textContent='Reset all'},3000);return}
  resetArmed=0;$('#resetAll').textContent='Reset all'
  settings.reset(['botName']);place(null);collapse(false);tab('settings');info('Settings reset to defaults.')
 }
@@ -226,19 +302,19 @@ $('#resetAll').onclick=()=>{
 const gl={state:'checking',ms:null,detail:'',checked:-Infinity}
 function glPaint(){
  const el=$('#gl'),s=S()
- const state=!s.neural?'off':cache?.pending?'thinking':gl.state
+ const state=!isRandom(s.format)?'calc':!s.neural?'off':cache?.pending?'thinking':gl.state
  el.dataset.s=state
- $('#glText').textContent=state==='off'?'Calculator':state==='thinking'?'Thinking…':state==='online'?'Gladion'+(gl.ms!=null?' · '+Math.round(gl.ms)+' ms':''):state==='offline'?'Gladion offline':'Checking…'
- el.title=state==='off'?'Gladion is off. Turn it on in Settings.':gl.detail||'Gladion engine status. Click to check again.'
+ $('#glText').textContent=state==='calc'?FORMATS[s.format].label:state==='off'?'Calc':state==='thinking'?'Thinking':state==='online'?(gl.ms!=null?Math.round(gl.ms)+' ms':'Online'):state==='offline'?'Offline':'Checking'
+ el.title=state==='calc'?'Gladion plays Random Battle only. This format uses the calculator with Smogon sets.':state==='off'?'Gladion is off. Turn it on in Settings.':gl.detail||'Gladion engine status. Click to check again.'
 }
 function glSet(state,detail,ms){gl.state=state;if(detail!==undefined)gl.detail=detail;if(ms!==undefined)gl.ms=ms;glPaint()}
 let healthToken=0
 function health(){
  gl.checked=Date.now()
  if(gl.state!=='online')glSet('checking')
- window.postMessage({kind:'turnscout.health',token:++healthToken},location.origin)
+ window.postMessage({kind:'movemaster.health',token:++healthToken},location.origin)
 }
-$('#gl').onclick=()=>{health();if(S().neural)tab('settings')}
+$('#gl').onclick=()=>{health();tab('settings')}
 $('#ping').onclick=()=>{$('#pingInfo').textContent='Checking…';health()}
 function healthResult(r){
  if(r?.ok){
@@ -255,12 +331,36 @@ function healthResult(r){
  }
 }
 
+// ─── Smogon sets for OU, UU and RU ───────────────────────────────────────
+const books={},bookState={}
+let setsToken=0
+function loadBook(format){
+ if(isRandom(format)||books[format]||bookState[format]==='loading')return
+ bookState[format]='loading';dexInfo()
+ window.postMessage({kind:'movemaster.sets',token:++setsToken,format},location.origin)
+ setTimeout(()=>{if(bookState[format]==='loading'){bookState[format]='failed';dexInfo()}},15000)
+}
+function setsResult(token,r){
+ const format=S().format
+ if(token!==setsToken||isRandom(format))return
+ if(r?.sets){books[format]=convert(r.sets);bookState[format]=Object.keys(books[format]).length?'ready':'failed'}
+ else bookState[format]='failed'
+ cache=null;dexInfo()
+}
+const bookFor=f=>isRandom(f)?db:books[f]||null
+function dexInfo(){
+ const f=S().format,b=bookFor(f)
+ $('#dexTitle').textContent=isRandom(f)?'Random Battle sets':'Smogon '+FORMATS[f].label+' sets'
+ $('#dexCount').textContent=b?Object.keys(b).length+' forms':bookState[f]==='loading'?'Loading…':'Unavailable'
+ $('#find').dispatchEvent(new Event('input'))
+}
+
 // ─── Decision log ────────────────────────────────────────────────────────
 let records=[]
-$('#export').onclick=()=>download('TurnScout-decisions.json',records)
+$('#export').onclick=()=>download(NAME+'-decisions.json',records)
 $('#clearLog').onclick=()=>{records=[];showHistory()}
 function record(rid,x,pick){
- const row={game:rid.split('-').pop(),turn:x.turn,request:x.rq,forced:x.forced,me:status(x.me),foe:status(x.foe),reveals:x.foe.moves,entry:x.history?.entry,engine:$('#engine').textContent,choice:pick.label,reason:pick.why,original:pick.original,confidence:pick.prob,ranked:cache.ranked,submitted:false}
+ const row={game:rid.split('-').pop(),format:S().format,turn:x.turn,request:x.rq,forced:x.forced,me:status(x.me),foe:status(x.foe),reveals:x.foe.moves,entry:x.history?.entry,engine:$('#engine').textContent,choice:pick.label,reason:pick.why,original:pick.original,confidence:pick.prob,ranked:cache.ranked,submitted:false}
  cache.log=row;records.push(row);if(records.length>300)records.shift()
  showHistory()
 }
@@ -270,8 +370,8 @@ function showHistory(){
 }
 
 // ─── Bot session ─────────────────────────────────────────────────────────
-let last='',lastChoice='',lastSwitch=-20,bound='',cache=null,previousRoom='',session
-function lock(v){$('#width').disabled=$('#limit').disabled=v}
+let last='',lastChoice='',lastSwitch=-20,bound='',cache=null,previousRoom='',session,leadSent=''
+function lock(v){$('#width').disabled=$('#limit').disabled=v;syncControls()}
 function botStats(){
  const s=session
  $('#botDot').hidden=!s
@@ -279,29 +379,32 @@ function botStats(){
  $('#stDone').textContent=s.count;$('#stLive').textContent=s.live.size;$('#stLimit').textContent=s.limit===Infinity?'∞':s.limit
 }
 function stop(t){
- $('#auto').checked=false;bound='';lock(false);previousRoom='';cache=null
- const old=session;session=null
+ $('#auto').checked=false;bound='';previousRoom='';cache=null
+ const old=session;session=null;lock(false)
  if(old){old.cancel();$('#progress').textContent=old.summary();$('#stDone').textContent=old.count;$('#stLive').textContent=0}
  botStats();info(t)
 }
 $('#stop').onclick=()=>stop('Stopped. Already submitted choices remain in Showdown.')
 const roleList=roles=>roles.map(r=>'<details class="role"><summary><b>'+esc(r.role)+'</b><span class="pctpill">'+esc(r.pct)+'%</span></summary><p>'+esc(r.detail)+'</p></details>').join('')
 $('#find').oninput=e=>{
- const q=id(e.target.value)
- $('#results').innerHTML=q?Object.keys(db).filter(n=>id(n).includes(q)).sort((a,b)=>(id(b)===q)-(id(a)===q)).slice(0,8).map(n=>'<div class="dexmon"><div class="who">'+(S().sprites?V.icon(n):'')+'<div class="nm"><b>'+esc(n)+'</b><small>Level '+esc(db[n].level)+'</small></div><span style="flex:1"></span>'+V.typesOf({name:n}).map(t=>V.badge(t,true)).join('')+'</div>'+roleList(db[n].sets)+(db[n].watch?'<small>'+esc(db[n].watch)+'</small>':'')+'</div>').join('')||'<p class="muted">No matching forms.</p>':''
+ const q=id(e.target.value),book=bookFor(S().format)
+ if(!book){$('#results').innerHTML=q?'<p class="muted">'+(bookState[S().format]==='loading'?'Loading Smogon sets…':'Smogon sets could not be downloaded. Check your connection and reload Showdown.')+'</p>':'';return}
+ $('#results').innerHTML=q?Object.keys(book).filter(n=>id(n).includes(q)).sort((a,b)=>(id(b)===q)-(id(a)===q)).slice(0,8).map(n=>'<div class="dexmon"><div class="who">'+(S().sprites?V.icon(n):'')+'<div class="nm"><b>'+esc(n)+'</b><small>Level '+esc(book[n].level)+'</small></div><span style="flex:1"></span>'+V.typesOf({name:n}).map(t=>V.badge(t,true)).join('')+'</div>'+roleList(book[n].sets)+(book[n].watch?'<small>'+esc(book[n].watch)+'</small>':'')+'</div>').join('')||'<p class="muted">No matching forms.</p>':''
 }
 const user=()=>id(window.app?.user?.get?.('userid')||window.app?.user?.get?.('name')||window.PS?.user?.userid||document.querySelector('#userbar .username,.userbar .username')?.textContent||'')
 const allowed=()=>$('#ok').checked&&user()&&user()===id($('#name').value)
 for(const el of [$('#name'),$('#ok')])el.oninput=()=>stop('Check the registered username before enabling.')
 $('#name').onchange=()=>settings.set({botName:$('#name').value.trim()})
 $('#auto').onchange=()=>{
- if(!$('#auto').checked)return stop('Stopped. Check Showdown for pending searches.')
+ if(!$('#auto').checked)return stop('Stopped. Check Showdown for pending searches and challenges.')
  if(!allowed()){tab('bot');$('#account').open=true;return stop('Confirm the registered bot username before enabling.')}
- const raw=$('#limit').value.trim(),width=Number($('#width').value)
+ const s=S(),raw=$('#limit').value.trim(),width=Number($('#width').value)
  if(raw&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(+raw)||+raw<1)||!Number.isSafeInteger(width)||width<1)return stop('Enter positive whole numbers or leave Game limit blank.')
- bound=user();lock(true);session=new Session(raw?Number(raw):Infinity,width)
+ if(s.mode==='challenge'&&!id(s.challengeName))return stop('Enter the username to challenge first.')
+ if(s.mode==='challenge'&&id(s.challengeName)===user())return stop('You can\'t challenge your own account.')
+ bound=user();session=new Session(raw?Number(raw):Infinity,width,{format:s.format,label:fmtLabel(s.format),random:isRandom(s.format),mode:s.mode,target:s.challengeName,allow:s.acceptFrom,team:s.teamName});lock(true)
  cache=null;previousRoom='';records=[];showHistory();botStats()
- info('Automated mode on. Esc stops the session.')
+ info({ladder:'Automated mode on. Searching ',accept:'Automated mode on. Accepting challenges in ',challenge:'Automated mode on. Challenging '+s.challengeName+' in '}[s.mode]+fmtLabel(s.format)+'. Esc stops it.')
  refresh()
 }
 
@@ -314,13 +417,15 @@ function choices(el){
  }).filter(o=>Number.isInteger(o.pos)&&o.pos>=0&&o.pos<(o.type==='move'?4:6))
 }
 function current(){
- const candidates=[...document.querySelectorAll('[id^="room-battle-gen9randombattle-"]')].filter(visible)
+ const candidates=[...document.querySelectorAll('[id^="room-battle-'+S().format+'-"]')].filter(visible)
  return candidates.find(el=>location.pathname==='/'+el.id.slice(5))||(candidates.length===1?candidates[0]:null)
 }
 window.addEventListener('keydown',e=>{
- if(e.key==='Escape'){stop('Stopped. Check Showdown for any pending search.');return}
+ if(e.key==='Escape'){stop('Stopped. Check Showdown for any pending search or challenge.');return}
  if(!e.isTrusted||!e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.closest?.('textarea,input,select,[contenteditable=true]')||['INPUT','SELECT','TEXTAREA'].includes(root.activeElement?.tagName))return
- if(S().toggleKey&&(e.key==='t'||e.key==='T')){e.preventDefault();collapse(!host.hasAttribute('mini'));return}
+ const k=e.key.toLowerCase()
+ if(S().toggleKey&&k==='t'){e.preventDefault();collapse(!host.hasAttribute('mini'));return}
+ if(S().overlayKey&&k==='o'){e.preventDefault();$('#ovBtn').click();return}
  if(!S().hotkeys||!['1','2','3','4'].includes(e.key))return
  const el=current(),o=el&&choices(el).find(o=>o.type==='move'&&o.pos===Number(e.key)-1)
  if(o){e.preventDefault();stop('Manual control.');o.b.click()}
@@ -332,16 +437,18 @@ function render(html){if(last!==html){last=html;$('#live').innerHTML=html;markHo
 const idle=(title,text)=>'<div class="empty-state">'+svg.ball+'<b>'+esc(title)+'</b><small>'+esc(text)+'</small></div>'
 function buildLive(c){
  const {x,a,error}=c,s=S(),o={sprites:s.sprites},sec=s.sections
+ if(c.preview)return buildPreview(c)
  if(!x.me.name&&!x.foe.name)return idle('Waiting for active Pokémon','The panel fills in once both sides are on the field.')
  let h=''
  if(x.limited)h+='<div class="callout">Limited log view. Automation is paused for this battle.</div>'
+ if(!isRandom(s.format)&&!bookFor(s.format))h+='<div class="callout">'+(bookState[s.format]==='loading'?'Loading Smogon sets. Estimates use neutral spreads until then.':'Smogon sets are unavailable, so foe estimates use neutral spreads.')+'</div>'
  h+='<div class="vs">'+V.fighter(x.me,'me',o)+V.fighter(x.foe,'foe',o)+'</div>'
  if(a){
   h+='<div class="card">'+V.speedStrip(a,x)+'</div>'
   if(x.history?.entry)h+='<div class="callout">'+esc(x.history.entry==='switch'?'Opponent switched in by choice. Check coverage and immunities.':'Entry: '+x.history.entry)+'</div>'
   if(sec.moves&&!x.forced&&a.attacks.length)h+='<div class="card"><h3>Your moves<small>vs '+esc(x.foe.name)+' at '+V.pct(x.foe.hp)+'%</small></h3><div class="mvs">'+a.attacks.map(([m,d],i)=>V.dmgRow(m,d,x.foe.hp,{key:s.hotkeys?i+1:null,pos:i})).join('')+'</div></div>'
   if(sec.threats){
-   const watch=db[lookup(x.foe.name)]?.watch
+   const book=bookFor(s.format)||db,watch=book[find(book,x.foe.name)]?.watch
    h+='<div class="card threat"><h3>Opponent threats<small>vs you at '+V.pct(x.me.hp)+'%</small></h3>'
    if(watch)h+='<p class="muted" style="margin:-2px 0 8px">'+esc(watch)+'</p>'
    if(!a.roles.length)h+='<div class="callout" style="margin-bottom:8px">Revealed moves don\'t match any known set. Estimates are uncertain.</div>'
@@ -367,6 +474,13 @@ function buildLive(c){
  }
  return h
 }
+function buildPreview(c){
+ const o={sprites:S().sprites}
+ let h='<div class="card"><h3>Team Preview</h3><small>Their team</small>'+V.team(c.foes.map(n=>[n,100,'']),o,'')
+ h+='<small style="display:block;margin-top:8px">Your leads, best first</small><div class="mvs">'
+ h+=c.leads.slice(0,6).map((l,i)=>'<div class="mv'+(i===0?' hot':'')+'"><div class="mv-top">'+(o.sprites?V.icon(l.name):'')+'<span class="mv-name">'+esc(l.name)+'</span><span class="num">'+(l.score>0?'+':'')+Math.round(l.score)+'</span></div></div>').join('')
+ return h+'</div></div>'
+}
 function redraw(){
  if(cache?.x)render(buildLive(cache))
  renderRec()
@@ -377,6 +491,11 @@ function probs(result){
 }
 function renderRec(){
  const el=$('#rec'),c=cache,s=S()
+ if(c?.preview){
+  const l=c.leads[0]
+  el.innerHTML=l?'<div class="rec calc"><div class="rec-main"><small>Suggested lead</small><strong>'+esc(l.name)+'</strong></div><div class="rec-why">'+esc(s.lead==='first'?'Automated play leads with your first slot (Settings in the Play tab).':l.why)+'</div></div>':''
+  return
+ }
  if(!c?.x||!c.opts?.length||!c.x.participant){el.innerHTML='';return markHot()}
  let h=''
  const n=c.neuralPick,calc=c.calc
@@ -399,7 +518,8 @@ function renderRec(){
  }else if(c.pending){
   h+='<div class="rec wait"><div class="rec-main"><small>Gladion</small><strong>Thinking…</strong></div>'+(calc?'<div class="rec-why">Calculator leans <b>'+esc(calc.label)+'</b></div>':'')+'</div>'
  }else if(c.pick){
-  h+='<div class="rec calc"><div class="rec-main"><small>'+(c.lowConf?'Calculator pick · Gladion under '+s.minConfidence+'% sure':'Calculator pick')+'</small><strong>'+esc(c.pick.label)+'</strong></div><div class="rec-why">'+esc(c.pick.why)+'</div></div>'
+  const label=!isRandom(s.format)?'Calculator pick · '+FORMATS[s.format].label:c.lowConf?'Calculator pick · Gladion under '+s.minConfidence+'% sure':'Calculator pick'
+  h+='<div class="rec calc"><div class="rec-main"><small>'+esc(label)+'</small><strong>'+esc(c.pick.label)+'</strong></div><div class="rec-why">'+esc(c.pick.why)+'</div></div>'
  }
  el.innerHTML=h
  markHot()
@@ -408,10 +528,50 @@ function markHot(){
  const p=cache?.pick
  for(const m of root.querySelectorAll('#live .mv[data-pos]'))m.classList.toggle('hot',!!p&&p.type==='move'&&String(p.pos)===m.dataset.pos)
 }
+// How hard the foe's best hit lands on each Pokémon you could switch to.
+function switchInfo(x,a,opts){
+ if(!a)return null
+ const out={},mid=d=>{const r=V.range(d);return r?(r[0]+r[1])/2:0}
+ for(const o of opts){
+  if(o.type!=='switch')continue
+  const p=x.side[o.pos]
+  if(!p?.hp)continue
+  try{const q=analyze({...x,me:{...p,boosts:{}}});out[o.pos]={hit:Math.max(0,...q.incoming.map(([,d])=>mid(d))),hp:p.hp}}catch{}
+ }
+ return out
+}
+function paintOverlay(el){
+ const s=S()
+ if(!el||!cache?.x||cache.preview||!s.overlay){ov.clear();return}
+ ov.update({settings:s,accent:settings.accent(s),el,x:cache.x,a:cache.a,opts:cache.opts,pick:cache.pick,ranked:cache.neural?cache.ranked:null,switchInfo:cache.switchInfo})
+}
+
+// ─── Team Preview ────────────────────────────────────────────────────────
+function preview(el,room,rid,st){
+ const buttons=[...el.querySelectorAll('button[name=chooseTeamPreview]')].filter(b=>visible(b)&&!b.disabled)
+ if(!buttons.length)return false
+ const x=read(room,el,isRandom())
+ const far=room?.battle?.farSide||room?.battle?.yourSide
+ const foes=(far?.pokemon||[]).map(p=>p.speciesForme||p.species?.name||p.name).filter(Boolean)
+ const key='preview|'+rid+'|'+foes.join()+'|'+(x?.side||[]).map(p=>p.name).join()
+ if(cache?.key!==key){
+  const leads=x?rankLeads({...x,book:bookFor(S().format)},foes):[]
+  cache={key,preview:true,leads,foes,x,since:Date.now(),delay:S().thinkMs+Math.random()*S().jitter}
+  render(buildLive(cache));renderRec();ov.clear()
+  $('#turn').textContent='Team Preview · '+FORMATS[S().format].label
+ }
+ if($('#auto').checked&&st&&allowed()&&leadSent!==key&&Date.now()-cache.since>cache.delay){
+  const pos=S().lead==='first'||!cache.leads.length?0:cache.leads[0].pos
+  const b=buttons.find(b=>Number(b.value)===pos)||buttons[0]
+  leadSent=key;Object.assign(st,{sent:room.request||room.battle?.request,rqid:room.request?.rqid})
+  info('Leading with '+(x?.side?.[pos]?.name||'slot '+(pos+1))+' · Esc to stop');b.click()
+ }
+ return true
+}
 
 // ─── Turn loop ───────────────────────────────────────────────────────────
 function tick(){
- const el=current(),auto=$('#auto'),rid=el?.id.slice(5),s=S()
+ const el=current(),auto=$('#auto'),rid=el?.id.slice(5),s=S(),random=isRandom(s.format)
  if(bound&&(!allowed()||user()!==bound))return stop('Account changed. Automation stopped.')
  if(session){
   const state=session.update(Date.now(),rid,[...document.querySelectorAll('.ps-overlay,.ps-popup')].some(visible))
@@ -420,30 +580,38 @@ function tick(){
   if(state.stop)return stop(state.stop)
   if(state.changing||el&&!el.isConnected)return
  }
- if(s.neural&&Date.now()-gl.checked>(gl.state==='online'?30000:8000))health()
+ if(random&&s.neural&&Date.now()-gl.checked>(gl.state==='online'?30000:8000))health()
+ if(!random)loadBook(s.format)
+ const wantMini=s.autoHide&&!el
+ if(wantMini!==autoMini){autoMini=wantMini;paintMini()}
  if(!el){
-  $('#turn').textContent='Gen 9 Random Battle'
-  render(idle('No battle open','Open a Gen 9 Random Battle, or turn on automated mode in the Bot tab.'))
+  $('#turn').textContent=fmtLabel()
+  render(idle('No battle open','Open a '+fmtLabel()+' battle, or start automated play in the Play tab.'))
   $('#rec').innerHTML='';$('#engine').textContent='Waiting for a turn';$('#engine').className=''
-  previousRoom='';cache=null;glPaint()
+  previousRoom='';cache=null;glPaint();ov.clear()
   return
  }
  const room=roomFor(rid),st=session?.live.get(rid)
  if(previousRoom!==rid){previousRoom=rid;lastSwitch=st?.lastSwitch??-20;lastChoice=st?.lastChoice||'';cache=null}
- if(finished(room)){$('#turn').textContent='Battle finished';return}
+ if(finished(room)){$('#turn').textContent='Battle finished';ov.clear();return}
  if(st&&room.battlePaused)return
  if(st&&room.battle?.atQueueEnd===false&&!room.battlePaused){room.battle.seekTurn?.(Infinity);return}
- const x=read(room,el)||fallback(el)
+ if(!random&&preview(el,room,rid,st))return
+ const x=read(room,el,random)||fallback(el)
  if(x.ended||el.querySelector('button[name=instantReplay],button[name=saveReplay]')&&/won the battle!/.test(el.textContent)){
-  $('#turn').textContent='Battle finished';return
+  $('#turn').textContent='Battle finished';ov.clear();return
  }
- $('#turn').textContent='Turn '+(x.turn||'—')+(x.forced?' · Switch in':'')
+ const book=bookFor(s.format)
+ if(!random)x.book=book||{}
+ $('#turn').textContent='Turn '+(x.turn||'—')+(random?'':' · '+FORMATS[s.format].label)+(x.forced?' · Switch in':'')
  const opts=choices(el)
  if(opts.length&&x.participant&&!x.wait&&x.foe.name&&x.me.name&&x.bench)x.history=remember(rid,x,el)
- const key=[s.neural,s.tera].join()+rid+'|'+JSON.stringify(x)+'|'+opts.map(o=>o.type+o.pos)
+ const neuralOn=random&&s.neural
+ const key=[neuralOn,s.tera,!!book].join()+rid+'|'+JSON.stringify({...x,book:undefined})+'|'+opts.map(o=>o.type+o.pos)
  if(cache?.key!==key){
   let a,pick,error=false
-  if(x.foe.name&&x.me.name&&lookup(x.foe.name)){
+  const known=x.foe.name&&x.me.name&&(random?lookup(x.foe.name):true)
+  if(known){
    try{
     a=analyze(x)
     if(!x.limited&&x.participant&&opts.length&&!x.wait)pick=plan(x,a,opts,x.turn-lastSwitch>2)
@@ -451,15 +619,17 @@ function tick(){
   }else if(x.foe.name&&x.me.name)error=true
   if(x.forced&&!pick&&x.participant){const sw=opts.find(o=>o.type==='switch'&&x.side[o.pos]?.hp>0);if(sw)pick={...sw,label:x.side[sw.pos].name,why:'Required replacement'}}
   cache={key,pick,calc:pick,a,x,opts,error,since:Date.now(),delay:s.thinkMs+Math.random()*s.jitter,token:++serial}
+  if(s.overlay&&s.ov.switches)cache.switchInfo=switchInfo(x,a,opts)
   render(buildLive(cache))
-  const pkt=s.neural&&x.participant&&!x.wait&&opts.length&&packet(room)
-  $('#engine').textContent=!s.neural?'Calculator mode':!opts.length?'Waiting for turn':!pkt?'No protocol data · calculator':'Evaluating locally…'
+  const pkt=neuralOn&&x.participant&&!x.wait&&opts.length&&packet(room)
+  $('#engine').textContent=!random?'Calculator · '+FORMATS[s.format].label:!s.neural?'Calculator mode':!opts.length?'Waiting for turn':!pkt?'No protocol data · calculator':'Evaluating locally…'
   if(pkt){
    cache.pending=true
-   window.postMessage({kind:'turnscout.ask',token:serial,packet:pkt,timeout:Math.max(600,s.timeout-150)},location.origin)
+   window.postMessage({kind:'movemaster.ask',token:serial,packet:pkt,timeout:Math.max(600,s.timeout-150)},location.origin)
   }
   renderRec();glPaint()
  }
+ paintOverlay(el)
  if(cache.pending&&Date.now()-cache.since<=s.timeout)return
  if(cache.pending){cache.pending=false;$('#engine').textContent='Model timeout · calculator';renderRec();glPaint()}
  if(cache.result){
@@ -480,9 +650,9 @@ function tick(){
    }
   }else $('#engine').textContent='No matching action · calculator'
   cache.result=null
-  renderRec()
+  renderRec();paintOverlay(el)
  }
- const backup=s.neural&&!cache.neural&&!cache.lowConf
+ const backup=neuralOn&&!cache.neural&&!cache.lowConf
  $('#engine').className=backup&&opts.length?'warn':''
  if(!cache.log&&cache.pick&&opts.length&&x.participant&&!x.wait&&!room?.choice?.waiting&&(!st?.sent||st.sent!==(room.request||room.battle?.request)||st.rqid!==x.rq))record(rid,x,cache.pick)
  if(backup&&!s.backup&&auto.checked&&opts.length){info('Gladion unavailable. Play this turn yourself, or allow the calculator in Settings.');return}
@@ -505,15 +675,17 @@ function tick(){
  const s=S()
  applyLook(s);syncControls(s);lastLook=lookKey(s)
  $('#name').value=s.botName
- place(s.pos);collapse(s.collapsed);tab(s.tab)
- showHistory();glPaint()
+ place(s.pos);paintMini();tab(s.tab)
+ showHistory();glPaint();loadBook(s.format);dexInfo()
 }
-info('Manual mode · local calculations')
-let ticking=false;function refresh(){if(ticking)return;ticking=true;try{tick()}catch(err){console.warn('TurnScout',err);info('Reader paused. Use Showdown controls.')}finally{ticking=false}}
+info(NAME+' ready · '+fmtLabel())
+let ticking=false;function refresh(){if(ticking)return;ticking=true;try{tick()}catch(err){console.warn(NAME,err);info('Reader paused. Use Showdown controls.')}finally{ticking=false}}
 window.addEventListener('message',e=>{
  if(e.source!==window||e.origin!==location.origin)return
- if(e.data?.kind==='turnscout.healthResult'){if(e.data.token===healthToken)healthResult(e.data.result);return}
- if(e.data?.kind!=='turnscout.result'||!cache?.pending||e.data.token!==cache.token||Date.now()-cache.since>S().timeout)return
+ const kind=e.data?.kind
+ if(kind==='movemaster.healthResult'){if(e.data.token===healthToken)healthResult(e.data.result);return}
+ if(kind==='movemaster.setsResult'){setsResult(e.data.token,e.data.result);return}
+ if(kind!=='movemaster.result'||!cache?.pending||e.data.token!==cache.token||Date.now()-cache.since>S().timeout)return
  cache.pending=false
  if(Array.isArray(e.data.result?.choices)&&e.data.result.choices.length){
   cache.result=e.data.result
@@ -527,4 +699,5 @@ window.addEventListener('message',e=>{
  glPaint()
  refresh()
 })
+addEventListener('scroll',()=>{if(cache?.x&&!cache.preview)paintOverlay(current())},true)
 setInterval(refresh,250);refresh()

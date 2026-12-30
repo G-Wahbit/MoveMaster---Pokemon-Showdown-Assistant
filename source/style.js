@@ -1,7 +1,7 @@
-// Panel stylesheet. Lives inside a closed-off shadow root so Showdown's CSS never leaks in.
+// MoveMaster panel stylesheet. Lives in its own shadow root so Showdown's CSS never leaks in.
 module.exports=`
 :host{all:initial;position:fixed;top:120px;right:16px;z-index:9999;color-scheme:dark;
- --a1:#5ef2c4;--a2:#38b6ff;--w:372px;--scale:1;--alpha:.94;
+ --a1:#ff7a1a;--a2:#ffc15e;--w:376px;--scale:1;--alpha:.94;
  --bg:rgba(11,16,27,var(--alpha));--bg2:rgba(22,31,48,.72);--bg3:rgba(34,46,68,.6);
  --line:rgba(150,180,220,.13);--line2:rgba(150,180,220,.22);
  --fg:#eef4fb;--fg2:#b4c3d4;--fg3:#7d8ea3;
@@ -10,6 +10,9 @@ module.exports=`
  --r:16px;--pad:14px;--gap:10px;
  font:13px/1.45 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;color:var(--fg);
  font-feature-settings:"tnum" 1,"ss01" 1;-webkit-font-smoothing:antialiased}
+:host([theme=cosmic]){--bg:rgba(7,5,9,var(--alpha));--bg2:rgba(26,18,22,.62);--bg3:rgba(44,30,30,.6);--line:rgba(255,170,110,.12);--line2:rgba(255,170,110,.22);--fg2:#c9bdb4;--fg3:#8f8178}
+:host([theme=sakura]){--bg:rgba(24,10,22,var(--alpha));--bg2:rgba(52,24,44,.55);--bg3:rgba(74,36,62,.55);--line:rgba(255,170,215,.14);--line2:rgba(255,170,215,.24);--fg2:#d6bfcc;--fg3:#9c8494}
+:host([theme=abyss]){--bg:rgba(4,16,22,var(--alpha));--bg2:rgba(12,38,48,.6);--bg3:rgba(18,56,68,.55);--line:rgba(120,230,220,.13);--line2:rgba(120,230,220,.23);--fg2:#b5cfd0;--fg3:#7d9799}
 :host([theme=obsidian]){--bg:rgba(4,5,8,var(--alpha));--bg2:rgba(18,20,26,.85);--bg3:rgba(30,33,42,.8);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15)}
 :host([theme=aurora]){--bg:rgba(13,12,30,var(--alpha));--bg2:rgba(30,26,58,.6);--bg3:rgba(46,40,84,.55);--line:rgba(190,170,255,.14);--line2:rgba(190,170,255,.24)}
 :host([density=compact]){--pad:10px;--gap:7px;font-size:12px}
@@ -20,6 +23,13 @@ module.exports=`
  border:1px solid var(--line2);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 24px 60px -12px rgba(0,0,0,.6),0 8px 24px -8px rgba(0,0,0,.5);
  animation:rise .35s cubic-bezier(.2,.8,.2,1)}
 :host([blur]) .panel{backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+/* Particles sit behind everything else in the panel */
+.fx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.95}
+.panel>header,.panel>nav,.panel>main,.panel>footer{position:relative;z-index:1}
+:host([theme=cosmic]) .panel::before{content:"";position:absolute;inset:-20%;z-index:0;pointer-events:none;
+ background:radial-gradient(40% 28% at 85% 8%,rgba(255,110,30,.22),transparent 70%),radial-gradient(35% 30% at 10% 70%,rgba(255,170,80,.10),transparent 70%),radial-gradient(30% 22% at 60% 95%,rgba(150,60,255,.08),transparent 70%);
+ animation:nebula 40s ease-in-out infinite alternate}
+@keyframes nebula{to{transform:translate(4%,-3%) rotate(4deg)}}
 @keyframes rise{from{opacity:0;transform:translateY(8px) scale(.985)}}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes pulse{50%{opacity:.45}}
@@ -28,7 +38,7 @@ module.exports=`
 header{display:flex;align-items:center;gap:10px;padding:11px var(--pad);cursor:grab;touch-action:none;user-select:none;
  background:linear-gradient(180deg,rgba(255,255,255,.05),transparent);border-bottom:1px solid var(--line)}
 header:active{cursor:grabbing}
-.logo{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none;
+.logo{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:none;
  background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 4px 14px -2px color-mix(in srgb,var(--a1) 55%,transparent)}
 .logo svg{width:16px;height:16px}
 .brand{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
@@ -43,6 +53,7 @@ header:active{cursor:grabbing}
 .icon-btn{appearance:none;border:1px solid var(--line);background:var(--bg2);color:var(--fg2);width:28px;height:28px;border-radius:9px;display:grid;place-items:center;cursor:pointer;flex:none;transition:.15s}
 .icon-btn:hover{color:var(--fg);border-color:var(--line2);background:var(--bg3)}
 .icon-btn svg{width:15px;height:15px}
+.icon-btn.on{color:var(--a1);border-color:color-mix(in srgb,var(--a1) 50%,transparent);background:color-mix(in srgb,var(--a1) 14%,var(--bg2))}
 
 nav{display:flex;gap:2px;padding:6px var(--pad) 0;border-bottom:1px solid var(--line)}
 nav button{appearance:none;flex:1;background:none;border:0;color:var(--fg3);font:inherit;font-size:12px;font-weight:600;padding:8px 4px 9px;cursor:pointer;position:relative;transition:color .15s;border-radius:8px 8px 0 0}
@@ -56,7 +67,7 @@ main::-webkit-scrollbar{width:8px}main::-webkit-scrollbar-thumb{background:var(-
 .tab{display:none;flex-direction:column;gap:var(--gap)}.tab.on{display:flex}
 .stack{display:flex;flex-direction:column;gap:var(--gap)}#rec:empty{display:none}
 :host([mini]) nav,:host([mini]) main,:host([mini]) footer{display:none}
-:host([mini]) .panel{width:316px}:host([mini]) #gear,:host([mini]) .grip{display:none}:host([mini]) header{border-bottom:0}
+:host([mini]) .panel{width:330px}:host([mini]) #gear,:host([mini]) #ovBtn,:host([mini]) .grip{display:none}:host([mini]) header{border-bottom:0}
 
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
 .card>h3,.sec-h{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--fg3);display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -180,6 +191,23 @@ button.btn.primary{color:#04121a;border-color:transparent;background:linear-grad
 button.btn.danger{color:#ffd9dd;background:color-mix(in srgb,var(--bad) 16%,transparent);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
 button.btn.danger:hover{background:color-mix(in srgb,var(--bad) 28%,transparent)}
 button.btn:disabled{opacity:.45;cursor:not-allowed}
+button.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg3);padding:3px 9px;font-size:11px;text-transform:none;letter-spacing:0}
+button.btn.ghost:hover{color:var(--fg);border-color:var(--line2)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.search{margin-bottom:2px}
+.note{display:block;margin-top:6px;line-height:1.4}
+.credits{text-align:center;display:block;line-height:1.5}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:6px}
+.theme-tile{appearance:none;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:5px;align-items:stretch;padding:5px;border-radius:11px;background:rgba(0,0,0,.2);border:1px solid var(--line);color:var(--fg2);font-size:11px;font-weight:650;transition:.15s}
+.theme-tile:hover{border-color:var(--line2);color:var(--fg)}
+.theme-tile[aria-pressed=true]{border-color:var(--a1);color:var(--fg);box-shadow:0 0 0 2px color-mix(in srgb,var(--a1) 30%,transparent)}
+.theme-tile i{display:block;height:34px;border-radius:7px;box-shadow:0 0 0 1px rgba(255,255,255,.08) inset}
+.th-cosmic{background:radial-gradient(circle at 75% 25%,#ff7a1a 0 2px,transparent 3px),radial-gradient(circle at 30% 60%,#ffc15e 0 1px,transparent 2px),radial-gradient(70% 90% at 80% 10%,rgba(255,110,30,.55),transparent 70%),#07050a}
+.th-midnight{background:radial-gradient(circle at 70% 40%,#4cc9ff 0 1.5px,transparent 2.5px),radial-gradient(80% 90% at 90% 0%,rgba(76,201,255,.4),transparent 70%),#0b101b}
+.th-aurora{background:linear-gradient(160deg,transparent 30%,rgba(167,139,250,.55) 50%,rgba(244,114,182,.35) 65%,transparent 80%),#0d0c1e}
+.th-sakura{background:radial-gradient(ellipse 4px 2px at 30% 35%,#ff9ccc,transparent),radial-gradient(ellipse 4px 2px at 70% 65%,#ffc2df,transparent),radial-gradient(80% 90% at 10% 100%,rgba(255,126,182,.4),transparent 70%),#180a16}
+.th-abyss{background:radial-gradient(circle at 35% 70%,transparent 3px,rgba(94,242,196,.8) 3.5px,transparent 4.5px),radial-gradient(90% 90% at 50% 110%,rgba(56,182,255,.35),transparent 70%),#04101a}
+.th-obsidian{background:radial-gradient(circle at 60% 40%,#ffd166 0 1px,transparent 2px),linear-gradient(135deg,#050506,#14151a)}
 .btns{display:flex;gap:6px;flex-wrap:wrap}.btns.grid2{display:grid;grid-template-columns:1fr 1fr}.btns .btn{flex:1}
 .card>h3 .btns .btn,.card>h3>.btn{flex:none;padding:5px 10px;font-size:11.5px;text-transform:none;letter-spacing:0}
 
@@ -191,7 +219,7 @@ button.btn:disabled{opacity:.45;cursor:not-allowed}
 .field.col{flex-direction:column;align-items:stretch}
 input[type=text],input[type=number],select,textarea{font:inherit;font-size:12.5px;color:var(--fg);background:rgba(0,0,0,.28);border:1px solid var(--line2);border-radius:9px;padding:7px 10px;outline:none;transition:.15s;width:100%}
 input[type=text]:focus,input[type=number]:focus,select:focus{border-color:var(--a1);box-shadow:0 0 0 3px color-mix(in srgb,var(--a1) 20%,transparent)}
-input.short,select.short{width:118px;flex:none}
+input.short,select.short{width:138px;flex:none}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--fg3) 50%),linear-gradient(135deg,var(--fg3) 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:24px;cursor:pointer}
 select option{background:#141b28;color:var(--fg)}
 input:disabled{opacity:.5}
