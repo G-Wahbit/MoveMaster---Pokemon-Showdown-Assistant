@@ -1,7 +1,6 @@
 # MoveMaster
 A Pokémon Showdown assistant with a quiet in-game overlay and an automatic play mode. In OU, UU and RU a search engine built into the extension plays each turn, with nothing to install. In Random Battle it uses [Gladion](https://huggingface.co/Panure/gladion-v1.1-22m) if you add it. A damage calculator with Smogon sets backs both up.
 
-MoveMaster was called TurnScout. Your TurnScout settings carry over the first time it loads.
 
 ## Install
 
