@@ -5,7 +5,7 @@ MoveMaster was called TurnScout. Your TurnScout settings carry over the first ti
 
 ## Install (Windows, extract and play)
 
-1. Download **[MoveMaster-windows.zip](https://github.com/G-Wahbit/TurnScout---PKMN-Showdown/releases/latest)** and extract it somewhere permanent.
+1. Download **[MoveMaster-windows.zip](https://github.com/G-Wahbit/MoveMaster---Pokemon-Showdown-Assistant/releases/latest)** and extract it somewhere permanent.
 2. Open `edge://extensions` or `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `extension` folder.
 3. Double-click `Start Engines.cmd` and wait for `Ready`. Leave the window open while you play.
 4. Reload https://play.pokemonshowdown.com and start a battle.

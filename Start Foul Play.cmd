@@ -14,7 +14,7 @@ if not exist "engine\foul-play\fp\search\main.py" (
  echo Foul Play is not in this folder.
  echo.
  echo The easy way is the Windows download, which has Foul Play ready inside:
- echo https://github.com/G-Wahbit/TurnScout---PKMN-Showdown/releases/latest
+ echo https://github.com/G-Wahbit/MoveMaster---Pokemon-Showdown-Assistant/releases/latest
  echo Extract it, then run Start Foul Play.cmd again from there.
  goto end
 )

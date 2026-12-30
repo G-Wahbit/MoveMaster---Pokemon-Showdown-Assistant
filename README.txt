@@ -1,5 +1,5 @@
 MoveMaster 5 | Foul Play + Gladion v1.1 | Gen 9 singles: Random Battle, 1. Download MoveMaster-windows.zip from
-   https://github.com/G-Wahbit/TurnScout---PKMN-Showdown/releases/latest
+   https://github.com/G-Wahbit/MoveMaster---Pokemon-Showdown-Assistant/releases/latest
    and extract the whole folder to a permanent location. It includes Foul Play
    and its own Python, so nothing else needs installing for OU, UU and RU.
 2. Double-click Start Engines.cmd and wait for Ready. Leave the window open.
