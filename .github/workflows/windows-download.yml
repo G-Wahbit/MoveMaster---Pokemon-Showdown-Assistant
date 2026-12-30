@@ -1,0 +1,85 @@
+# Builds MoveMaster-windows.zip: the extension plus a private Python with Foul Play
+# and its compiled search engine already installed, so Windows users extract and run.
+name: Windows download
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # Foul Play is pmariglia's GPL-3.0 bot: https://github.com/pmariglia/foul-play
+  FOULPLAY_COMMIT: 8f541f80f91f960603673796559f796b10ccf0fb
+
+jobs:
+  bundle:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Get Foul Play
+        run: |
+          git clone https://github.com/pmariglia/foul-play bundle/engine/foulplay/foul-play
+          git -C bundle/engine/foulplay/foul-play checkout $env:FOULPLAY_COMMIT
+          Remove-Item -Recurse -Force bundle/engine/foulplay/foul-play/.git, bundle/engine/foulplay/foul-play/tests -ErrorAction SilentlyContinue
+
+      - name: Add a private Python
+        run: |
+          $v = python -c "import platform; print(platform.python_version())"
+          $minor = python -c "import sys; print(f'{sys.version_info[0]}{sys.version_info[1]}')"
+          Invoke-WebRequest "https://www.python.org/ftp/python/$v/python-$v-embed-amd64.zip" -OutFile embed.zip
+          Expand-Archive embed.zip -DestinationPath bundle/engine/foulplay/python
+          (Get-Content engine/foulplay_python._pth -Raw).Replace('{MINOR}', $minor) | Set-Content -NoNewline "bundle/engine/foulplay/python/python$minor._pth"
+          "PY_MINOR=$minor" >> $env:GITHUB_ENV
+
+      - name: Build Foul Play's engine
+        run: |
+          python -m pip install --upgrade pip==24.2
+          python -m pip install --target bundle/engine/foulplay/python/Lib/site-packages -r bundle/engine/foulplay/foul-play/requirements.txt
+
+      - name: Add Gladion's Python packages
+        continue-on-error: true
+        run: python -m pip install --only-binary=:all: --target bundle/engine/foulplay/python/Lib/site-packages -r engine/requirements.txt
+
+      - name: Copy MoveMaster
+        run: |
+          Copy-Item -Recurse extension, source bundle/
+          Remove-Item -Recurse -Force bundle/source/node_modules -ErrorAction SilentlyContinue
+          Copy-Item README.md, README.txt, LICENSE, NOTICE.txt, "Start Gladion.cmd", "Start Foul Play.cmd", "Start Engines.cmd" bundle/
+          Copy-Item engine/server.py, engine/requirements.txt, engine/foulplay_server.py, engine/test_foulplay.py bundle/engine/
+
+      - name: Check the Foul Play engine
+        working-directory: bundle
+        run: |
+          engine/foulplay/python/python.exe engine/foulplay_server.py --test
+          engine/foulplay/python/python.exe engine/test_foulplay.py
+
+      - name: Zip
+        run: |
+          Remove-Item -Recurse -Force bundle/engine/__pycache__ -ErrorAction SilentlyContinue
+          Compress-Archive -Path bundle/* -DestinationPath MoveMaster-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoveMaster-windows
+          path: MoveMaster-windows.zip
+
+      - name: Publish as the latest download
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag 2>$null
+          gh release create latest MoveMaster-windows.zip --target $env:GITHUB_SHA --title "MoveMaster for Windows" --notes "Extract, then run Start Engines.cmd and load the extension folder in Chrome or Edge. Foul Play (GPL-3.0, https://github.com/pmariglia/foul-play) is included in engine/foulplay/foul-play with its license. Gladion is not included."

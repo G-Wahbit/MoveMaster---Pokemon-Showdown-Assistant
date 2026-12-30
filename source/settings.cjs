@@ -19,8 +19,13 @@ s.set({botName:'mybot'});s.reset(['botName']);assert.equal(s.get().botName,'mybo
 assert.equal(s.get().theme,'cosmic');assert.equal(s.particleStyle(),'embers');assert.deepEqual(s.accent(),s.ACCENTS.cosmic)
 s.set({theme:'sakura'});assert.equal(s.particleStyle(),'petals');s.set({particleStyle:'fireflies'});assert.equal(s.particleStyle(),'fireflies')
 // Overlay items and sections reset on their own
-s.set({ov:{damage:false},overlayScale:999,format:'gen9ou',mode:'challenge',challengeName:'Some<b>One'})
-assert.equal(s.get().ov.damage,false);assert.equal(s.get().ov.pick,true);assert.equal(s.get().overlayScale,140);assert.equal(s.get().challengeName,'SomebOne')
-s.resetKeys(['ov','overlayScale']);assert.equal(s.get().ov.damage,true);assert.equal(s.get().overlayScale,100);assert.equal(s.get().format,'gen9ou')
+s.set({hud:{damage:false},overlayScale:999,format:'gen9ou',mode:'challenge',challengeName:'Some<b>One'})
+assert.equal(s.get().hud.damage,false);assert.equal(s.get().hud.pick,true);assert.equal(s.get().overlayScale,130);assert.equal(s.get().challengeName,'SomebOne')
+s.resetKeys(['hud','overlayScale']);assert.equal(s.get().hud.damage,true);assert.equal(s.get().overlayScale,90);assert.equal(s.get().format,'gen9ou')
 assert.equal(s.sanitize({format:'gen9ubers',mode:'spam'}).format,'gen9randombattle');assert.equal(s.sanitize({mode:'spam'}).mode,'ladder')
+// The quieter overlay: only damage and the pick line are on by default, smaller and fainter
+s.reset();assert.deepEqual(Object.entries(s.get().hud).filter(([,v])=>v).map(([k])=>k),['damage','pick']);assert.equal(s.get().overlayOpacity,80);assert.equal(s.get().overlayTurnOnly,true)
+// Foul Play is on for all three tiers by default, and each tier can be turned off
+assert.deepEqual(s.get().fpFormats,{gen9ou:true,gen9uu:true,gen9ru:true});s.set({fpFormats:{gen9uu:false}});assert.deepEqual(s.get().fpFormats,{gen9ou:true,gen9uu:false,gen9ru:true})
+assert.equal(s.sanitize({fpThink:99999}).fpThink,8000)
 console.log('Settings tests passed')

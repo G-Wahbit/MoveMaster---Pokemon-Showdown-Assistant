@@ -1,7 +1,7 @@
 @echo off
 setlocal
 title MoveMaster - Gladion engine
-echo MoveMaster 4 ^| Gladion v1.1 local engine
+echo MoveMaster 5 ^| Gladion v1.1 engine for Random Battle
 echo.
 cd /d "%~dp0"
 set "PYTHONNOUSERSITE=1"
@@ -23,6 +23,10 @@ if defined MISSING (
 if exist "..\..\work\v2\deps\poke_env\__init__.py" (
  set "PYTHONPATH=%CD%\..\..\work\v2\deps"
  python engine\server.py
+ goto end
+)
+if exist "engine\foulplay\python\Lib\site-packages\onnxruntime\__init__.py" (
+ "engine\foulplay\python\python.exe" engine\server.py
  goto end
 )
 if not exist ".venv\Scripts\python.exe" (

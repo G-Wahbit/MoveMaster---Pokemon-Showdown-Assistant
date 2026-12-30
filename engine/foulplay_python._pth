@@ -1,0 +1,4 @@
+python{MINOR}.zip
+.
+Lib\site-packages
+import site

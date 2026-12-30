@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "MoveMaster",
-  "version": "4.0.0",
-  "description": "Battle insight and an in-game overlay for Pokémon Showdown, with local Gladion 1.1 rankings, OU/UU/RU support and registered-bot controls.",
+  "version": "5.0.0",
+  "description": "Showdown assistant with a quiet overlay: local Foul Play search in OU, UU and RU, Gladion 1.1 in Random Battle, and bot controls.",
   "content_scripts": [
     {
       "matches": [

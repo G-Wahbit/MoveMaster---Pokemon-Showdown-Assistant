@@ -3,6 +3,10 @@ Copyright (c) 2013-2025 Honko and other contributors.
 Data derived from user-supplied PKMNExperience(1).md, pkmn/randbats and Pokémon Showdown.
 https://pkmn.github.io/randbats/ and https://github.com/smogon/pokemon-showdown
 Copyright (c) 2011-2026 Guangcong Luo and other contributors.
+Search engine for OU, UU and RU (Windows download only): Foul Play by pmariglia,
+https://github.com/pmariglia/foul-play, and poke-engine, https://github.com/pmariglia/poke-engine.
+Foul Play is licensed under GPL-3.0. Its full licence and source ship with it in
+engine/foulplay/foul-play. MoveMaster's own bridge, engine/foulplay_server.py, is MIT.
 Pokémon and associated names belong to their respective owners. Unofficial tool.
 
 MIT License

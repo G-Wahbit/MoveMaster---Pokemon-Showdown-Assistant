@@ -33,7 +33,7 @@ async function run(minConfidence,scores){
 const a=await run(0,[3,1,0])
 console.log(a)
 assert.match(a.rec,/Gladion pick/);assert.match(a.rec,/Thunder/);assert.match(a.rec,/Eval \+0\.30/);assert.match(a.rec,/84\.4%/)
-assert.match(a.rec,/Calculator prefers/);assert.equal(a.engine,'Model online');assert.match(a.gl,/32 ms/)
+assert.match(a.rec,/Calculator prefers/);assert.equal(a.engine,'Gladion online');assert.match(a.gl,/32 ms/)
 assert.deepEqual(a.clicked,['Thunder'])
 const b=await run(60,[1,0.9,0.8])
 console.log(b)

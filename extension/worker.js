@@ -1,5 +1,6 @@
-// Service worker. The only code that talks to the local Gladion server or downloads set data.
-const ENGINE='http://127.0.0.1:18741'
+// Service worker. The only code that talks to the local engines or downloads set data.
+// Gladion (Random Battle) listens on 18741 and Foul Play (OU, UU, RU) on 18742, both only on this computer.
+const ENGINES={gladion:'http://127.0.0.1:18741',foulplay:'http://127.0.0.1:18742'}
 // X-TurnScout keeps servers from before the rename working.
 const HEADERS={'X-MoveMaster':'2','X-TurnScout':'2'}
 const FORMATS=['gen9ou','gen9uu','gen9ru']
@@ -27,6 +28,7 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   sets(msg.sets).then(reply)
   return true
  }
+ const ENGINE=ENGINES[msg?.engine]||ENGINES.gladion
  if(msg?.health===true){
   fetch(ENGINE+'/health',{headers:HEADERS,credentials:'omit',redirect:'error',signal:AbortSignal.timeout(1500)})
   .then(async r=>{
@@ -39,7 +41,7 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
  if(!msg?.packet)return
  const body=JSON.stringify(msg.packet)
  if(body.length>600000)return
- const timeout=Math.min(10000,Math.max(500,Number(msg.timeout)||1800))
+ const timeout=Math.min(15000,Math.max(500,Number(msg.timeout)||1800))
  fetch(ENGINE+'/choose',{method:'POST',body,headers:{...HEADERS,'Content-Type':'application/json'},credentials:'omit',redirect:'error',signal:AbortSignal.timeout(timeout)})
  .then(r=>r.ok?r.json():{error:'State unavailable'}).then(reply).catch(()=>reply({error:'Local engine offline'}))
  return true
