@@ -75,7 +75,7 @@ root.innerHTML='<style>'+css+'</style>'
 +'<section class="tab" data-tab="bot">'
 +'<div class="card"><h3>Format</h3><div class="seg" data-seg="format">'+Object.entries(FORMATS).map(([k,f])=>'<button type="button" data-v="'+k+'">'+(f.random?'Randoms':f.label)+'</button>').join('')+'</div>'
 +'<small id="formatNote" class="note"></small>'
-+'<div id="teamRow"><div class="field col"><div><span>Search plays in</span><small>Formats left off use the calculator.</small></div>'+checks('searchFormats',[['gen9ou','OU'],['gen9uu','UU'],['gen9ru','RU']])+'</div>'+text('teamName','Team','The Teambuilder team to use. Blank uses the first team saved for this format.','First matching team')
++'<div id="teamRow"><div class="field col"><div><span>Search plays in</span><small>Formats left off use the calculator.</small></div>'+checks('searchFormats',[['gen9ou','OU'],['gen9uu','UU'],['gen9ru','RU']])+'</div>'+'<div class="field col"><div><span>Team</span><small id="teamNote">Your Teambuilder teams for this tier. Tap one to use it.</small></div><div id="teams" class="teams" role="listbox" aria-label="Team"></div></div>'
 +seg('lead','Lead at Team Preview','',[['auto','Best matchup'],['first','First slot']])+'</div></div>'
 +'<div class="card"><h3><span><span class="live-dot" id="botDot" hidden></span>Automated play</span><button class="btn danger" id="stop">Stop</button></h3>'
 +'<div class="stat-grid"><div class="stat"><b id="stDone">0</b><small>Completed</small></div><div class="stat"><b id="stLive">0</b><small>Active</small></div><div class="stat"><b id="stLimit">∞</b><small>Limit</small></div></div>'
@@ -163,6 +163,26 @@ function fmtVal(k,v,unit){
  if(unit==='ms'&&v>=1000)return (v/1000).toFixed(2).replace(/\.?0+$/,'')+' s'
  return v+(unit==='%'?'%':unit?' '+unit:'')
 }
+// ─── Team picker ─────────────────────────────────────────────────────────
+// Lists the Teambuilder teams saved for the chosen tier, with each team's Pokémon.
+function teamSpecies(t){
+ const raw=String(t?.team||'')
+ if(!raw.includes('|'))return raw.split(',').map(x=>x.trim()).filter(Boolean).slice(0,6)
+ return raw.split(']').map(m=>{const f=m.split('|');return f[1]||f[0]}).filter(Boolean).slice(0,6)
+}
+let teamsKey=''
+function paintTeams(s=S(),force){
+ const box=$('#teams');if(!box||isRandom(s.format))return
+ const all=(window.Storage?.teams||[]).filter(t=>t&&t.format===s.format)
+ const pick=all.find(t=>t.name===s.teamName)?s.teamName:all[0]?.name||''
+ const key=s.format+'|'+pick+'|'+all.map(t=>t.name+':'+t.team?.length).join()+'|'+!!session
+ if(key===teamsKey&&!force)return
+ teamsKey=key
+ $('#teamNote').textContent=all.length?'Your Teambuilder teams for '+FORMATS[s.format].label+'. Tap one to use it.':'No '+FORMATS[s.format].label+' teams in your Teambuilder yet. Build one there and it shows up here.'
+ box.innerHTML=all.map((t,i)=>'<button class="teamcard'+(t.name===pick?' on':'')+'" role="option" aria-selected="'+(t.name===pick)+'" data-team="'+i+'"'+(session?' disabled':'')+'><span class="tn">'+esc(t.name||'Untitled')+'</span><span class="tm">'+teamSpecies(t).map(n=>S().sprites?V.icon(n):'<i>'+esc(n.slice(0,3))+'</i>').join('')+'</span></button>').join('')
+ box.onclick=e=>{const b=e.target.closest('[data-team]');if(!b||session)return;const t=all[+b.dataset.team];if(t){settings.set({teamName:t.name});info('Team: '+(t.name||'Untitled'))}}
+}
+
 function syncControls(s=S()){
  for(const el of $$('[data-k]')){
   const v=getPath(s,el.dataset.k)
@@ -176,11 +196,13 @@ function syncControls(s=S()){
  for(const b of $$('[data-theme]'))b.setAttribute('aria-pressed',String(s.theme===b.dataset.theme))
  for(const el of $$('[data-mode]'))el.hidden=el.dataset.mode!==s.mode
  $('#teamRow').hidden=isRandom(s.format)
+ paintTeams(s)
  $('#formatNote').textContent=isRandom(s.format)?(s.neural?'Gladion':'The calculator')+' with the Random Battle set list. Laddering uses the format picked on Home.':(engineFor(s)==='search'?'The built-in search plays each turn, guessing foe sets from '+FORMATS[s.format].label+' usage stats.':'Calculator with Smogon\'s '+FORMATS[s.format].label+' sets.')+' You need '+({OU:'an',UU:'a',RU:'an'}[FORMATS[s.format].label]||'a')+' '+FORMATS[s.format].label+' team in the Teambuilder.'
  $('#customAccent').value=s.customAccent||settings.accent(s)[0]
  $('#ovBtn').classList.toggle('on',s.overlay)
  const lock=!!session
- for(const el of $$('[data-seg=format] button,[data-seg=mode] button,[data-txt=challengeName],[data-txt=acceptFrom],[data-txt=teamName]'))el.disabled=lock
+ for(const el of $$('[data-seg=format] button,[data-seg=mode] button,[data-txt=challengeName],[data-txt=acceptFrom]'))el.disabled=lock
+ paintTeams(s,true)
 }
 function applyLook(s=S()){
  const [a1,a2]=settings.accent(s)
@@ -617,6 +639,7 @@ function tick(){
  }
  if(engineFor(s)&&Date.now()-G().checked>(G().state==='online'?30000:8000))health()
  if(!random)loadBook(s.format)
+ if(S().tab==='bot')paintTeams(s)
  const wantMini=s.autoHide&&!el
  if(wantMini!==autoMini){autoMini=wantMini;paintMini()}
  if(!el){

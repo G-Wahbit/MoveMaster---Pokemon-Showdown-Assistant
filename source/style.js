@@ -195,6 +195,15 @@ button.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg3
 button.btn.ghost:hover{color:var(--fg);border-color:var(--line2)}
 .seg button:disabled{opacity:.45;cursor:not-allowed}
 .search{margin-bottom:2px}
+.teams{display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px}
+.teamcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--fg);cursor:pointer;transition:border-color .15s,background .15s}
+.teamcard:hover:not(:disabled){border-color:var(--a2)}
+.teamcard.on{border-color:var(--a1);background:color-mix(in srgb,var(--a1) 14%,var(--bg2));box-shadow:0 0 0 1px var(--a1) inset}
+.teamcard:disabled{opacity:.55;cursor:default}
+.teamcard .tn{font-weight:700;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.teamcard .tm{display:flex;flex-wrap:wrap;gap:0;max-width:100%}
+.teamcard .tm>*{flex:none}
+.teamcard .tm i{font-style:normal;font-size:10px;opacity:.7;width:22px;text-align:center}
 .sub{margin:12px 0 2px;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--a2)}
 .note{display:block;margin-top:6px;line-height:1.4}
 .credits{text-align:center;display:block;line-height:1.5}

@@ -13,6 +13,7 @@ async function run(fp){
  w.HTMLCanvasElement.prototype.getContext=()=>null
  w.localStorage.setItem('movemaster.settings.v1',JSON.stringify({format:'gen9ou',lead:'auto',search:fp,searchMs:300}))
  w.app={user:{get:()=>'testbot'},rooms:{}}
+ w.Storage={teams:[{name:'Stall',format:'gen9ou',team:'Blissey||heavydutyboots|naturalcure|seismictoss,softboiled|||||||]Kingambit||blackglasses|supremeoverlord|kowtowcleave|||||||'},{name:'Offense',format:'gen9ou',team:'Great Tusk,Kingambit,Gholdengo'},{name:'UU team',format:'gen9uu',team:'Blissey'}]}
  w.addEventListener('message',e=>{if(e.data?.kind==='movemaster.ask')asks.push(e.data);if(e.data?.kind==='movemaster.sets')setAsks.push(e.data)})
  w.eval(fs.readFileSync('../extension/scout.js','utf8'))
  const $=q=>doc.getElementById('movemaster').shadowRoot.querySelector(q)
@@ -22,6 +23,17 @@ async function run(fp){
  w.dispatchEvent(new w.MessageEvent('message',{data:{kind:'movemaster.setsResult',token:setAsks[0].token,result:{sets,usage:{'Great Tusk':{moves:{'Headlong Rush':.9,'Rapid Spin':.9,'Ice Spinner':.6,'Knock Off':.6},items:{'Booster Energy':.7,Leftovers:.3},abilities:{Protosynthesis:1},spreads:{'Jolly:0/252/0/0/4/252':1},teraTypes:{Steel:1}},Gholdengo:{moves:{'Make It Rain':.9,'Shadow Ball':.9,'Nasty Plot':.7,Recover:.6,Trick:.3},items:{'Choice Scarf':.4,'Air Balloon':.6},abilities:{'Good as Gold':1},spreads:{'Timid:0/0/0/252/4/252':1},teraTypes:{Fairy:1}}}}},origin:'https://play.pokemonshowdown.com',source:w}))
  await wait()
  assert.match($('#dexCount').textContent,/2 forms/)
+ // The team picker lists this tier's Teambuilder teams with their Pokémon, and a tap picks one
+ $('nav [data-tab=bot]').click()
+ const cards=[...$('#teams').querySelectorAll('.teamcard')]
+ assert.deepEqual(cards.map(c=>c.querySelector('.tn').textContent),['Stall','Offense'],'only OU teams')
+ assert(cards[0].classList.contains('on'),'first team is used until one is picked')
+ assert.equal(cards[1].querySelectorAll('.tm > *').length,3,'each team shows its Pokémon')
+ cards[1].click();await wait()
+ assert.equal(JSON.parse(w.localStorage.getItem('movemaster.settings.v1')).teamName,'Offense')
+ assert($('#teams').querySelector('[data-team="1"]').classList.contains('on'))
+ cards[0].ownerDocument;$('#teams').querySelector('[data-team="0"]').click();await wait()
+ $('nav [data-tab=battle]').click()
  const rid='battle-gen9ou-5',el=doc.createElement('div');el.id='room-'+rid
  el.innerHTML='<button name="chooseTeamPreview" value="0">Blissey</button><button name="chooseTeamPreview" value="1">Kingambit</button>'
  el.onclick=e=>clicked.push(e.target.textContent);doc.body.append(el)

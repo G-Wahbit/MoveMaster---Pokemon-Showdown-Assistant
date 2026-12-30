@@ -100,13 +100,13 @@ Opacity and size are adjustable, and Alt+O hides it all.
 | Random Battle | Gladion 1.1, with the calculator as backup | Random Battle sets (bundled) |
 | OU, UU, RU | The built-in search, with the calculator as backup | Smogon usage stats and sets from data.pkmn.cc, downloaded once a week |
 
-OU, UU and RU need a team for that format in Showdown's Teambuilder. MoveMaster uses the first one, or the one you name in the Play tab. At Team Preview it leads with the search's pick (or the calculator's best matchup), or your first slot if you prefer.
+OU, UU and RU need a team for that format in Showdown's Teambuilder. Pick it in the Play tab, which lists your Teambuilder teams for the tier with their Pokémon. Until you pick one, MoveMaster uses the first. At Team Preview it leads with the search's pick (or the calculator's best matchup), or your first slot if you prefer.
 
 ## Starting games
 
 All three ways need the registered-bot confirmation in the Play tab.
 
-- **Ladder search** presses Battle! on Home, as before. Pick the same format there.
+- **Ladder search** sends your team and searches the format chosen in the Play tab. Nothing needs choosing on Showdown's Home screen.
 - **Accept challenges** accepts challenges in your chosen format, optionally only from the usernames you list. It sends your team first, as Showdown's own Accept button does.
 - **Challenge a player** challenges one username in your chosen format, one game at a time up to your game limit. If they decline, the session stops. Stop cancels a pending challenge.
 

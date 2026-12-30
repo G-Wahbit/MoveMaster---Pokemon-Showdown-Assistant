@@ -24,8 +24,22 @@ console.log('accept ok')
 sent=[];teams=[];app.rooms['battle-gen9ou-1'].battle.ended=true
 s=new Session(1,1,{format:'gen9ru',mode:'accept'})
 app.rooms[''].challengesFrom={someone:'gen9ru'}
-assert.match(s.update(0,undefined,false).stop,/No gen9ru team/);assert.equal(sent.length,0)
+assert.match(s.update(0,undefined,false).stop,/No gen9ru team in your Teambuilder/);assert.equal(sent.length,0)
 app.rooms[''].challengesFrom={}
+
+// Ladder in a tier that needs a team: the picked team is sent and the search starts directly,
+// with nothing chosen on Home (Showdown's own Battle! button would stop at "Please select a team")
+sent=[];teams=[];app.user={get:k=>k==='named'}
+s=new Session(1,1,{format:'gen9ou',label:'Gen 9 OU',mode:'ladder',team:'Sun'})
+assert.deepEqual(s.update(0,undefined,false),{});assert.deepEqual(sent,['/search gen9ou']);assert.equal(teams[0].name,'Sun');assert(s.pending)
+s.update(2000,undefined,false);assert.equal(sent.length,1,'searches once');assert.match(s.summary(),/searching/)
+s.cancel();assert.deepEqual(sent,['/search gen9ou','/cancelsearch'])
+// A team that was renamed or deleted falls back to the first team for the tier
+sent=[];teams=[];s=new Session(1,1,{format:'gen9ou',mode:'ladder',team:'Gone'});s.update(0,undefined,false);assert.equal(teams[0].name,'Rain')
+// Not logged in
+app.user={get:()=>false};assert.match(new Session(1,1,{format:'gen9ou',mode:'ladder'}).update(0,undefined,false).stop,/Log in/)
+delete app.user;sent=[];teams=[]
+console.log('ladder ok')
 
 // Challenge: one challenge, random format sends no team, a decline stops the session
 s=new Session(1,1,{format:'gen9randombattle',mode:'challenge',target:'Rival Name'})

@@ -26538,7 +26538,7 @@
       var roomsFor = (format) => [...document.querySelectorAll('[id^="room-battle-' + format + '-"]')].map((el) => el.id.slice(5));
       function teamFor(format, name) {
         const teams = (window.Storage?.teams || []).filter((t) => t && t.format === format);
-        return name ? teams.find((t) => toID(t.name) === toID(name)) : teams[0];
+        return name && teams.find((t) => t.name === name) || name && teams.find((t) => toID(t.name) === toID(name)) || teams[0];
       }
       var Session2 = class {
         constructor(limit, width, o = {}) {
@@ -26547,7 +26547,7 @@
           this.live = /* @__PURE__ */ new Map();
           this.done = /* @__PURE__ */ new Set();
           this.format = o.format || "gen9randombattle";
-          this.label = o.label || "Gen 9 Random Battle";
+          this.label = o.label || (/random/.test(o.format || "random") ? "Gen 9 Random Battle" : o.format);
           this.mode = o.mode || "ladder";
           this.random = o.random ?? /random/.test(this.format);
           this.target = toID(o.target);
@@ -26569,7 +26569,10 @@
         }
         cancel() {
           if (this.pending) {
-            if (this.mode === "ladder") document.querySelector("#room- button[name=cancelSearch]")?.click();
+            if (this.mode === "ladder") {
+              document.querySelector("#room- button[name=cancelSearch]")?.click();
+              window.app?.send?.("/cancelsearch");
+            }
             if (this.mode === "challenge" && this.target) window.app?.send?.("/cancelchallenge " + this.target);
           }
           this.pending = false;
@@ -26581,7 +26584,7 @@
           let team = null;
           if (!this.random) {
             team = teamFor(this.format, this.teamName);
-            if (!team) return "No " + this.format + " team" + (this.teamName ? " named " + this.teamName : "") + " in your Teambuilder.";
+            if (!team) return "No " + this.label + " team in your Teambuilder. Build one there, then pick it in the Play tab.";
           }
           app.sendTeam(team, () => app.send(command));
         }
@@ -26651,6 +26654,13 @@
             this.gone = 0;
             this.deadline = now + 3e5;
             this.notice = "Challenged " + this.target + ".";
+          } else if (canStart && window.app?.sendTeam) {
+            if (!window.app?.user?.get?.("named")) return { stop: "Log in to Showdown first." };
+            const err = this.send("/search " + this.format);
+            if (err) return { stop: err };
+            this.pending = true;
+            this.deadline = now + 3e5;
+            this.notice = "Searching for a " + this.label + " battle.";
           } else if (canStart) {
             if (format?.value !== this.format) this.notice = "Select " + this.label + " on Home.";
             else if (btn && !btn.disabled && !btn.classList.contains("disabled") && /Battle!/.test(btn.textContent) && !home.querySelector("[name=cancelSearch]")) {
@@ -27897,6 +27907,15 @@ button.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg3
 button.btn.ghost:hover{color:var(--fg);border-color:var(--line2)}
 .seg button:disabled{opacity:.45;cursor:not-allowed}
 .search{margin-bottom:2px}
+.teams{display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px}
+.teamcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--fg);cursor:pointer;transition:border-color .15s,background .15s}
+.teamcard:hover:not(:disabled){border-color:var(--a2)}
+.teamcard.on{border-color:var(--a1);background:color-mix(in srgb,var(--a1) 14%,var(--bg2));box-shadow:0 0 0 1px var(--a1) inset}
+.teamcard:disabled{opacity:.55;cursor:default}
+.teamcard .tn{font-weight:700;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.teamcard .tm{display:flex;flex-wrap:wrap;gap:0;max-width:100%}
+.teamcard .tm>*{flex:none}
+.teamcard .tm i{font-style:normal;font-size:10px;opacity:.7;width:22px;text-align:center}
 .sub{margin:12px 0 2px;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--a2)}
 .note{display:block;margin-top:6px;line-height:1.4}
 .credits{text-align:center;display:block;line-height:1.5}
@@ -28031,7 +28050,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   var accents = Object.entries(settings.ACCENTS).map(([k, [a, b]]) => '<button type="button" class="swatch" data-accent="' + k + '" title="' + k[0].toUpperCase() + k.slice(1) + '" style="--s1:' + a + ";--s2:" + b + '"></button>').join("") + '<label class="swatch custom" data-accent="custom" title="Custom colour"><input type="color" id="customAccent"></label>';
   var themeTiles = Object.entries(settings.THEMES).map(([k, t]) => '<button type="button" class="theme-tile" data-theme="' + k + '"><i class="th-' + k + '"></i><span>' + t.label + "</span></button>").join("");
   var PSTYLES = [["auto", "Theme default"], ["embers", "Embers"], ["motes", "Stardust"], ["wisps", "Wisps"], ["petals", "Petals"], ["bubbles", "Bubbles"], ["sparks", "Sparks"], ["fireflies", "Fireflies"]];
-  root.innerHTML = "<style>" + css + '</style><div class="panel"><canvas class="fx" id="fx" aria-hidden="true"></canvas><div class="grip" id="grip" title="Drag to resize"></div><header id="drag"><div class="logo">' + svg.logo + '</div><div class="brand"><b>Move<span>Master</span></b><small id="turn">' + fmtLabel() + '</small></div><div class="gl" id="gl" data-s="checking" title="Gladion engine status. Click to check again."><i></i><span id="glText">Gladion</span></div><button class="icon-btn" id="ovBtn" aria-label="Battle overlay" title="Battle overlay (Alt+O)">' + svg.eye + '</button><button class="icon-btn" id="gear" aria-label="Settings" title="Settings">' + svg.gear + '</button><button class="icon-btn" id="min" aria-label="Collapse" title="Collapse (Alt+T)">' + svg.min + '</button></header><nav role="tablist">' + [["battle", "Battle"], ["bot", "Play"], ["dex", "Dex"], ["log", "Log"], ["settings", "Settings"]].map(([k, t]) => '<button role="tab" data-tab="' + k + '">' + t + (k === "log" ? '<span class="count" id="logCount">0</span>' : "") + "</button>").join("") + '</nav><main><section class="tab" data-tab="battle"><div id="rec"></div><div id="live" class="stack"></div></section><section class="tab" data-tab="bot"><div class="card"><h3>Format</h3><div class="seg" data-seg="format">' + Object.entries(FORMATS).map(([k, f]) => '<button type="button" data-v="' + k + '">' + (f.random ? "Randoms" : f.label) + "</button>").join("") + '</div><small id="formatNote" class="note"></small><div id="teamRow"><div class="field col"><div><span>Search plays in</span><small>Formats left off use the calculator.</small></div>' + checks("searchFormats", [["gen9ou", "OU"], ["gen9uu", "UU"], ["gen9ru", "RU"]]) + "</div>" + text("teamName", "Team", "The Teambuilder team to use. Blank uses the first team saved for this format.", "First matching team") + seg("lead", "Lead at Team Preview", "", [["auto", "Best matchup"], ["first", "First slot"]]) + '</div></div><div class="card"><h3><span><span class="live-dot" id="botDot" hidden></span>Automated play</span><button class="btn danger" id="stop">Stop</button></h3><div class="stat-grid"><div class="stat"><b id="stDone">0</b><small>Completed</small></div><div class="stat"><b id="stLive">0</b><small>Active</small></div><div class="stat"><b id="stLimit">\u221E</b><small>Limit</small></div></div><p id="progress"></p><div class="field col"><div><span>How games start</span></div><div class="seg" data-seg="mode"><button type="button" data-v="ladder">Ladder search</button><button type="button" data-v="accept">Accept challenges</button><button type="button" data-v="challenge">Challenge a player</button></div></div><div data-mode="challenge">' + text("challengeName", "Player to challenge", "Sends one challenge per game, in the format above. Stops if they decline.", "Showdown username") + '</div><div data-mode="accept">' + text("acceptFrom", "Only accept from", "Optional. Usernames separated by commas. Blank accepts anyone challenging in the format above.", "Anyone") + '</div><div class="field"><div><span>Automated mode</span><small>Plays the visible battle and starts more games. Esc stops it.</small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div><div class="field"><div><span>Game limit</span><small>Blank runs until you stop it. Counts active games.</small></div><input id="limit" class="short" type="text" inputmode="numeric" placeholder="Unlimited"></div><div class="field"><div><span>Concurrent games</span><small>The panel switches rooms to play each one.</small></div><input id="width" class="short" type="number" min="1" step="1" value="1"></div></div><div class="card"><details id="account"><summary>Registered bot account</summary><p>Use a Showdown-registered bot account only. Request one with /ht \u2192 Something else \u2192 I want to register my bot.</p><div class="field col"><div><span>Bot username</span><small>Must match the account you are logged in as.</small></div><input type="text" id="name" placeholder="Registered bot username" autocomplete="off" spellcheck="false"></div><div class="field"><div><span>I confirm this bot is registered</span><small>Checked against your local username, not the server registry.</small></div><label class="sw"><input type="checkbox" id="ok"><i></i></label></div></details></div><div class="callout info">Stop does not undo a submitted turn, an accepted challenge or a pending search. Cancel those in Showdown itself.</div></section><section class="tab" data-tab="dex"><div class="card"><h3><span id="dexTitle">Random Battle sets</span><span class="pctpill" id="dexCount"></span></h3><input id="find" type="text" placeholder="Search Pok\xE9mon\u2026" spellcheck="false" autocomplete="off"><div id="results" class="res"></div></div></section><section class="tab" data-tab="log"><div class="card"><h3>Decision log<span class="btns"><button class="btn" id="clearLog">Clear</button><button class="btn primary" id="export" title="Download the log as JSON">Save</button></span></h3><div id="history" class="log"></div></div><div class="callout info">Up to 300 turns are kept until the page reloads. Save them before you close Showdown.</div></section><section class="tab" data-tab="settings"><input type="text" id="setFind" class="search" placeholder="Search settings\u2026" spellcheck="false" autocomplete="off">' + card(
+  root.innerHTML = "<style>" + css + '</style><div class="panel"><canvas class="fx" id="fx" aria-hidden="true"></canvas><div class="grip" id="grip" title="Drag to resize"></div><header id="drag"><div class="logo">' + svg.logo + '</div><div class="brand"><b>Move<span>Master</span></b><small id="turn">' + fmtLabel() + '</small></div><div class="gl" id="gl" data-s="checking" title="Gladion engine status. Click to check again."><i></i><span id="glText">Gladion</span></div><button class="icon-btn" id="ovBtn" aria-label="Battle overlay" title="Battle overlay (Alt+O)">' + svg.eye + '</button><button class="icon-btn" id="gear" aria-label="Settings" title="Settings">' + svg.gear + '</button><button class="icon-btn" id="min" aria-label="Collapse" title="Collapse (Alt+T)">' + svg.min + '</button></header><nav role="tablist">' + [["battle", "Battle"], ["bot", "Play"], ["dex", "Dex"], ["log", "Log"], ["settings", "Settings"]].map(([k, t]) => '<button role="tab" data-tab="' + k + '">' + t + (k === "log" ? '<span class="count" id="logCount">0</span>' : "") + "</button>").join("") + '</nav><main><section class="tab" data-tab="battle"><div id="rec"></div><div id="live" class="stack"></div></section><section class="tab" data-tab="bot"><div class="card"><h3>Format</h3><div class="seg" data-seg="format">' + Object.entries(FORMATS).map(([k, f]) => '<button type="button" data-v="' + k + '">' + (f.random ? "Randoms" : f.label) + "</button>").join("") + '</div><small id="formatNote" class="note"></small><div id="teamRow"><div class="field col"><div><span>Search plays in</span><small>Formats left off use the calculator.</small></div>' + checks("searchFormats", [["gen9ou", "OU"], ["gen9uu", "UU"], ["gen9ru", "RU"]]) + '</div><div class="field col"><div><span>Team</span><small id="teamNote">Your Teambuilder teams for this tier. Tap one to use it.</small></div><div id="teams" class="teams" role="listbox" aria-label="Team"></div></div>' + seg("lead", "Lead at Team Preview", "", [["auto", "Best matchup"], ["first", "First slot"]]) + '</div></div><div class="card"><h3><span><span class="live-dot" id="botDot" hidden></span>Automated play</span><button class="btn danger" id="stop">Stop</button></h3><div class="stat-grid"><div class="stat"><b id="stDone">0</b><small>Completed</small></div><div class="stat"><b id="stLive">0</b><small>Active</small></div><div class="stat"><b id="stLimit">\u221E</b><small>Limit</small></div></div><p id="progress"></p><div class="field col"><div><span>How games start</span></div><div class="seg" data-seg="mode"><button type="button" data-v="ladder">Ladder search</button><button type="button" data-v="accept">Accept challenges</button><button type="button" data-v="challenge">Challenge a player</button></div></div><div data-mode="challenge">' + text("challengeName", "Player to challenge", "Sends one challenge per game, in the format above. Stops if they decline.", "Showdown username") + '</div><div data-mode="accept">' + text("acceptFrom", "Only accept from", "Optional. Usernames separated by commas. Blank accepts anyone challenging in the format above.", "Anyone") + '</div><div class="field"><div><span>Automated mode</span><small>Plays the visible battle and starts more games. Esc stops it.</small></div><label class="sw"><input type="checkbox" id="auto"><i></i></label></div><div class="field"><div><span>Game limit</span><small>Blank runs until you stop it. Counts active games.</small></div><input id="limit" class="short" type="text" inputmode="numeric" placeholder="Unlimited"></div><div class="field"><div><span>Concurrent games</span><small>The panel switches rooms to play each one.</small></div><input id="width" class="short" type="number" min="1" step="1" value="1"></div></div><div class="card"><details id="account"><summary>Registered bot account</summary><p>Use a Showdown-registered bot account only. Request one with /ht \u2192 Something else \u2192 I want to register my bot.</p><div class="field col"><div><span>Bot username</span><small>Must match the account you are logged in as.</small></div><input type="text" id="name" placeholder="Registered bot username" autocomplete="off" spellcheck="false"></div><div class="field"><div><span>I confirm this bot is registered</span><small>Checked against your local username, not the server registry.</small></div><label class="sw"><input type="checkbox" id="ok"><i></i></label></div></details></div><div class="callout info">Stop does not undo a submitted turn, an accepted challenge or a pending search. Cancel those in Showdown itself.</div></section><section class="tab" data-tab="dex"><div class="card"><h3><span id="dexTitle">Random Battle sets</span><span class="pctpill" id="dexCount"></span></h3><input id="find" type="text" placeholder="Search Pok\xE9mon\u2026" spellcheck="false" autocomplete="off"><div id="results" class="res"></div></div></section><section class="tab" data-tab="log"><div class="card"><h3>Decision log<span class="btns"><button class="btn" id="clearLog">Clear</button><button class="btn primary" id="export" title="Download the log as JSON">Save</button></span></h3><div id="history" class="log"></div></div><div class="callout info">Up to 300 turns are kept until the page reloads. Save them before you close Showdown.</div></section><section class="tab" data-tab="settings"><input type="text" id="setFind" class="search" placeholder="Search settings\u2026" spellcheck="false" autocomplete="off">' + card(
     'Engines<button class="btn ghost" id="ping">Test</button>',
     '<small id="pingInfo" class="note">Both engines run only on this computer. The search is built in. Gladion needs Start Gladion.cmd.</small><div class="sub">Search \xB7 OU, UU, RU</div>' + toggle("search", "Use the search", "Built in, nothing to install. Simulates thousands of turns with pmariglia's poke-engine, guessing foe sets from Smogon usage stats. Off uses the calculator.") + '<div class="field col"><div><span>Formats</span><small>Each tier uses its own usage stats.</small></div>' + checks("searchFormats", [["gen9ou", "OU"], ["gen9uu", "UU"], ["gen9ru", "RU"]]) + "</div>" + slider("searchMs", "Search time", "Longer searches play better. It runs on up to " + SAMPLES + " CPU cores at once. Showdown gives about 10 seconds a turn on top of your bank.", [300, 8e3, 100], "ms") + '<div class="sub">Gladion \xB7 Random Battle</div>' + toggle("neural", "Use Gladion 1.1", "Neural policy ranks every legal action in Random Battle. Off uses the calculator only.", "neural") + toggle("tera", "Allow model Tera", "Lets Gladion pick Terastallize plays.", "tera") + toggle("backup", "Calculator if offline", "In automated mode, plays the calculator pick when the engine is unavailable.", "backup") + slider("timeout", "Response timeout", "How long to wait for Gladion before falling back.", [800, 6e3, 100], "ms") + slider("minConfidence", "Minimum confidence", "For both engines. Below this, the calculator pick is used instead. Off always trusts the engine.", [0, 90, 5], "%") + slider("ranks", "Ranked actions shown", "", [1, 6, 1], "") + toggle("showCalc", "Compare with calculator", "Shows whether the calculator agrees with the engine.") + toggle("showEval", "Show position eval", "Gladion's value head: expected outcome, not a win chance."),
     "search,searchFormats,searchMs,neural,tera,backup,timeout,minConfidence,ranks,showCalc,showEval"
@@ -28067,6 +28086,35 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     if (unit === "ms" && v >= 1e3) return (v / 1e3).toFixed(2).replace(/\.?0+$/, "") + " s";
     return v + (unit === "%" ? "%" : unit ? " " + unit : "");
   }
+  function teamSpecies(t) {
+    const raw = String(t?.team || "");
+    if (!raw.includes("|")) return raw.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 6);
+    return raw.split("]").map((m) => {
+      const f = m.split("|");
+      return f[1] || f[0];
+    }).filter(Boolean).slice(0, 6);
+  }
+  var teamsKey = "";
+  function paintTeams(s = S(), force) {
+    const box = $("#teams");
+    if (!box || isRandom(s.format)) return;
+    const all = (window.Storage?.teams || []).filter((t) => t && t.format === s.format);
+    const pick = all.find((t) => t.name === s.teamName) ? s.teamName : all[0]?.name || "";
+    const key = s.format + "|" + pick + "|" + all.map((t) => t.name + ":" + t.team?.length).join() + "|" + !!session;
+    if (key === teamsKey && !force) return;
+    teamsKey = key;
+    $("#teamNote").textContent = all.length ? "Your Teambuilder teams for " + FORMATS[s.format].label + ". Tap one to use it." : "No " + FORMATS[s.format].label + " teams in your Teambuilder yet. Build one there and it shows up here.";
+    box.innerHTML = all.map((t, i) => '<button class="teamcard' + (t.name === pick ? " on" : "") + '" role="option" aria-selected="' + (t.name === pick) + '" data-team="' + i + '"' + (session ? " disabled" : "") + '><span class="tn">' + esc(t.name || "Untitled") + '</span><span class="tm">' + teamSpecies(t).map((n) => S().sprites ? V.icon(n) : "<i>" + esc(n.slice(0, 3)) + "</i>").join("") + "</span></button>").join("");
+    box.onclick = (e) => {
+      const b = e.target.closest("[data-team]");
+      if (!b || session) return;
+      const t = all[+b.dataset.team];
+      if (t) {
+        settings.set({ teamName: t.name });
+        info("Team: " + (t.name || "Untitled"));
+      }
+    };
+  }
   function syncControls(s = S()) {
     for (const el of $$("[data-k]")) {
       const v = getPath(s, el.dataset.k);
@@ -28085,11 +28133,13 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     for (const b of $$("[data-theme]")) b.setAttribute("aria-pressed", String(s.theme === b.dataset.theme));
     for (const el of $$("[data-mode]")) el.hidden = el.dataset.mode !== s.mode;
     $("#teamRow").hidden = isRandom(s.format);
+    paintTeams(s);
     $("#formatNote").textContent = isRandom(s.format) ? (s.neural ? "Gladion" : "The calculator") + " with the Random Battle set list. Laddering uses the format picked on Home." : (engineFor(s) === "search" ? "The built-in search plays each turn, guessing foe sets from " + FORMATS[s.format].label + " usage stats." : "Calculator with Smogon's " + FORMATS[s.format].label + " sets.") + " You need " + ({ OU: "an", UU: "a", RU: "an" }[FORMATS[s.format].label] || "a") + " " + FORMATS[s.format].label + " team in the Teambuilder.";
     $("#customAccent").value = s.customAccent || settings.accent(s)[0];
     $("#ovBtn").classList.toggle("on", s.overlay);
     const lock2 = !!session;
-    for (const el of $$("[data-seg=format] button,[data-seg=mode] button,[data-txt=challengeName],[data-txt=acceptFrom],[data-txt=teamName]")) el.disabled = lock2;
+    for (const el of $$("[data-seg=format] button,[data-seg=mode] button,[data-txt=challengeName],[data-txt=acceptFrom]")) el.disabled = lock2;
+    paintTeams(s, true);
   }
   function applyLook(s = S()) {
     const [a1, a2] = settings.accent(s);
@@ -28703,6 +28753,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     }
     if (engineFor(s) && Date.now() - G().checked > (G().state === "online" ? 3e4 : 8e3)) health();
     if (!random) loadBook(s.format);
+    if (S().tab === "bot") paintTeams(s);
     const wantMini = s.autoHide && !el;
     if (wantMini !== autoMini) {
       autoMini = wantMini;
