@@ -51,7 +51,8 @@ jobs:
 
       - name: Add Gladion's Python packages
         continue-on-error: true
-        run: python -m pip install --only-binary=:all: --target bundle/engine/foulplay/python/Lib/site-packages -r engine/requirements.txt
+        run: |
+          python -m pip install --only-binary=:all: --target bundle/engine/foulplay/python/Lib/site-packages -r engine/requirements.txt
 
       - name: Copy MoveMaster
         run: |
@@ -81,5 +82,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete latest --yes --cleanup-tag 2>$null
+          gh release delete latest --yes --cleanup-tag 2>$null; $global:LASTEXITCODE = 0
           gh release create latest MoveMaster-windows.zip --target $env:GITHUB_SHA --title "MoveMaster for Windows" --notes "Extract, then run Start Engines.cmd and load the extension folder in Chrome or Edge. Foul Play (GPL-3.0, https://github.com/pmariglia/foul-play) is included in engine/foulplay/foul-play with its license. Gladion is not included."
