@@ -1,5 +1,6 @@
 const {db,lookup,norm,fmt,id}=require('./core')
-const percent=p=>p?.fainted||p?.status==='fnt'||/^0(?: |$)/.test(p?.condition||'')?0:p?.maxhp?Math.ceil(100*p.hp/p.maxhp):100
+// A foe that hasn't been sent out yet sits at 0 HP in Showdown's client without being fainted: it's at full health.
+const percent=p=>p?.fainted||p?.status==='fnt'||/^0(?: |$)/.test(p?.condition||'')?0:p?.maxhp&&p.hp>0?Math.ceil(100*p.hp/p.maxhp):100
 const name=p=>p?.speciesForme||p?.species?.name||p?.details?.split(',')[0]||p?.name||''
 let defaultLevel=n=>db[lookup(n)]?.level
 function roster(p,s){

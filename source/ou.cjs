@@ -44,7 +44,7 @@ async function run(fp){
  const team=[{ident:'p1: Blissey',details:'Blissey, F',condition:'714/714',hp:714,maxhp:714,moves:['seismictoss','softboiled'],item:'heavydutyboots',ability:'naturalcure',stats:{atk:50,def:30,spa:186,spd:405,spe:146}},
   {ident:'p1: Kingambit',details:'Kingambit, M',condition:'341/341',hp:341,maxhp:341,moves:['kowtowcleave','suckerpunch','ironhead','swordsdance'],item:'blackglasses',ability:'supremeoverlord',stats:{atk:405,def:276,spa:156,spd:206,spe:136}}]
  const previewLog=['|player|p1|testbot|1|','|player|p2|rival|2|','|gen|9','|tier|[Gen 9] OU','|clearpoke','|poke|p1|Blissey, F|','|poke|p1|Kingambit, M|','|poke|p2|Great Tusk|','|poke|p2|Gholdengo|','|teampreview','|c|rival|hi there']
- const room=w.app.rooms[rid]={request:{teamPreview:true,side:{id:'p1',pokemon:team},rqid:1},battle:{turn:0,stepQueue:previewLog,farSide:{pokemon:[{speciesForme:'Great Tusk'},{speciesForme:'Gholdengo'}],active:[]},nearSide:{active:[]}}}
+ const room=w.app.rooms[rid]={request:{teamPreview:true,side:{id:'p1',pokemon:team},rqid:1},battle:{turn:0,stepQueue:previewLog,farSide:{pokemon:[{speciesForme:'Great Tusk',hp:0,maxhp:1000,fainted:false,status:'',moveTrack:[],volatiles:{}},{speciesForme:'Gholdengo',hp:0,maxhp:1000,fainted:false,status:'',moveTrack:[],volatiles:{}}],active:[null]},nearSide:{active:[]}}}
  $('#auto').click();assert.equal($('#auto').checked,false);assert.match($('#info').textContent,/Confirm the registered bot/)
  $('#name').value='testbot';$('#ok').click();tick()
  assert(rows().includes('ok:Bot account confirmed'))

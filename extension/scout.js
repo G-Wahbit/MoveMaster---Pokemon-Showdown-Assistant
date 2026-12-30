@@ -26158,7 +26158,7 @@
   var require_reader = __commonJS({
     "reader.js"(exports, module) {
       var { db: db2, lookup: lookup2, norm, fmt, id: id2 } = require_core();
-      var percent = (p) => p?.fainted || p?.status === "fnt" || /^0(?: |$)/.test(p?.condition || "") ? 0 : p?.maxhp ? Math.ceil(100 * p.hp / p.maxhp) : 100;
+      var percent = (p) => p?.fainted || p?.status === "fnt" || /^0(?: |$)/.test(p?.condition || "") ? 0 : p?.maxhp && p.hp > 0 ? Math.ceil(100 * p.hp / p.maxhp) : 100;
       var name = (p) => p?.speciesForme || p?.species?.name || p?.details?.split(",")[0] || p?.name || "";
       var defaultLevel = (n) => db2[lookup2(n)]?.level;
       function roster(p, s) {
@@ -26786,6 +26786,7 @@
       var species = (n) => gen.species.get(id2(n));
       var pick = (a, r) => a[Math.floor(r() * a.length)];
       var clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      var hpShare = (p) => p?.fainted || p?.status === "fnt" ? 0 : p?.hp > 0 && p?.maxhp > 0 ? Math.min(1, p.hp / p.maxhp) : 1;
       var nameOf = (p) => p?.speciesForme || p?.species?.name || String(p?.details || p?.name || "").split(",")[0];
       function mon(o) {
         const types = (o.types || ["Normal"]).map(UP).concat("TYPELESS").slice(0, 2);
@@ -26982,7 +26983,7 @@
           const u = ukey(usage2, name);
           if (u) {
             const g = fromUsage(u, seen, item, ability, r), level2 = p.level || 100, { maxhp: maxhp2, stats: stats2 } = statsOf(sp?.name || name, level2, g.nature, g.evs);
-            const pct2 = p.fainted || p.status === "fnt" ? 0 : p.maxhp ? p.hp / p.maxhp : 1;
+            const pct2 = hpShare(p);
             return {
               species: name,
               level: level2,
@@ -27009,7 +27010,7 @@
           const moves = [...seen];
           while (moves.length < 4 && pool.length) moves.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
           const level = p.level || 100, { maxhp, stats } = statsOf(sp?.name || name, level, set?.nature, set?.evs);
-          const pct = p.fainted || p.status === "fnt" ? 0 : p.maxhp ? p.hp / p.maxhp : 1;
+          const pct = hpShare(p);
           return {
             species: name,
             level,
@@ -27046,9 +27047,11 @@
         const near = b.nearSide || b.mySide, far = b.farSide || b.yourSide;
         if (!(far?.pokemon || []).length) return null;
         const r = rng(seed), me = mine(req, near), usActive = near?.active?.[0], themActive = far?.active?.[0];
+        if (!me.mons.some((m) => m.hp > 0)) return null;
         const out = [];
         for (let i = 0; i < n; i++) {
           const foe = theirs(far, book, r, usage2);
+          if (!foe.mons.some((m) => m.hp > 0)) return null;
           const a1 = preview2 ? {} : activeState(usActive, me.mons[me.active]?.maxhp || 1), a2 = preview2 ? {} : activeState(themActive, foe.mons[foe.active]?.maxhp || 1);
           if (a1.types) me.mons[me.active].types = a1.types;
           if (a2.types) foe.mons[foe.active].types = a2.types;
@@ -28031,7 +28034,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   var css = require_style();
   var { esc } = V;
   var S = () => settings.get();
-  var VERSION = "5.0";
+  var VERSION = "5.1";
   var NAME = "MoveMaster";
   var FORMATS = settings.FORMATS;
   var isRandom = (f = S().format) => !!FORMATS[f]?.random;

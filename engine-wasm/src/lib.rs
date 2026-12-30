@@ -22,6 +22,10 @@ fn quote(s: &str) -> String {
 pub fn search(state: &str, ms: u32, iterations: u32) -> String {
     let mut state = State::deserialize(state);
     let (s1, s2) = state.root_get_all_options();
+    // A side with nothing to choose (every Pokémon fainted) has no search: answer empty instead of crashing
+    if s1.is_empty() || s2.is_empty() {
+        return "{\"iterations\":0,\"s1\":[],\"s2\":[],\"error\":\"no options\"}".to_string();
+    }
     let iterations = if s1.len() <= 1 { 100 } else { iterations };
     let r = perform_mcts(&mut state, s1, s2, Duration::from_millis(ms as u64), iterations);
     let side = |list: &Vec<poke_engine::mcts::MctsSideResult>, s: &Side| {
