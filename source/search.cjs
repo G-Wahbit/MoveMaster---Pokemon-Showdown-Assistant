@@ -18,7 +18,7 @@ const far={pokemon:[{speciesForme:'Great Tusk',hp:100,maxhp:100,moveTrack:[['Rap
 const near={pokemon:[{speciesForme:'Kingambit'}],active:[{speciesForme:'Kingambit',boosts:{},volatiles:{substitute:['Substitute']},status:''}],sideConditions:{spikes:['Spikes',2,0,0],reflect:['Reflect',1,3,5]}}
 const room={request,battle:{turn:7,weather:'sandstorm',weatherTimeLeft:3,pseudoWeather:[['Trick Room',0,2]],nearSide:near,farSide:far}}
 ;(async()=>{
- const E=await import(path.join(__dirname,'../extension/search/movemaster_engine.js'))
+ const E=await import(require('url').pathToFileURL(path.join(__dirname,'../extension/search/movemaster_engine.js')).href)
  E.initSync({module:fs.readFileSync(path.join(__dirname,'../extension/search/movemaster_engine_bg.wasm'))})
  const st=N.states(room,{book,n:3,seed:7})
  assert.equal(st.length,3)

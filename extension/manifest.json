@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MoveMaster",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "description": "Showdown assistant with a quiet overlay, built-in poke-engine search for OU, UU and RU, Gladion 1.1 in Random Battle, bot controls.",
   "content_scripts": [
     {
@@ -29,7 +29,8 @@
   },
   "host_permissions": [
     "http://127.0.0.1/*",
-    "https://data.pkmn.cc/*"
+    "https://data.pkmn.cc/*",
+    "https://pkmn.github.io/*"
   ],
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"

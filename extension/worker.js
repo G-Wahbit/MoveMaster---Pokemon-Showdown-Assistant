@@ -6,6 +6,8 @@ const GLADION='http://127.0.0.1:18741'
 // X-TurnScout keeps servers from before the rename working.
 const HEADERS={'X-MoveMaster':'2','X-TurnScout':'2'}
 const FORMATS=['gen9ou','gen9uu','gen9ru']
+// data.pkmn.cc redirects to pkmn.github.io, so downloads must follow redirects. Both are in host_permissions.
+const DATA='https://data.pkmn.cc/'
 const WEEK=7*24*3600*1000
 async function usage(format){
  const key='usage.'+format
@@ -13,7 +15,7 @@ async function usage(format){
  if(saved&&Date.now()-saved.at<WEEK)return saved.data
  try{
   // Smogon's monthly ladder statistics, processed by pkmn.cc
-  const r=await fetch('https://data.pkmn.cc/stats/'+format+'.json',{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)})
+  const r=await fetch(DATA+'stats/'+format+'.json',{credentials:'omit',redirect:'follow',signal:AbortSignal.timeout(15000)})
   if(!r.ok)throw new Error('HTTP '+r.status)
   const text=await r.text()
   if(text.length>40000000)throw new Error('Too large')
@@ -47,7 +49,7 @@ async function sets(format){
  const saved=(await chrome.storage.local.get(key))[key]
  if(saved&&Date.now()-saved.at<WEEK)return {sets:saved.data,cached:true}
  try{
-  const r=await fetch('https://data.pkmn.cc/sets/'+format+'.json',{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)})
+  const r=await fetch(DATA+'sets/'+format+'.json',{credentials:'omit',redirect:'follow',signal:AbortSignal.timeout(8000)})
   if(!r.ok)throw new Error('HTTP '+r.status)
   const text=await r.text()
   if(text.length>4000000)throw new Error('Too large')

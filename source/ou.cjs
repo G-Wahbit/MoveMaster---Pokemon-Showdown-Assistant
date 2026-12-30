@@ -97,4 +97,4 @@ async function run(fp){
  assert.match($('#stRateLabel').textContent,/OU/)
  w.close()
 }
-;(async()=>{E=await import(path.join(__dirname,'../extension/search/movemaster_engine.js'));E.initSync({module:fs.readFileSync(path.join(__dirname,'../extension/search/movemaster_engine_bg.wasm'))});await run(false);await run(true);console.log('OU panel tests passed')})().catch(e=>{console.error(e);process.exit(1)})
+;(async()=>{E=await import(require('url').pathToFileURL(path.join(__dirname,'../extension/search/movemaster_engine.js')).href);E.initSync({module:fs.readFileSync(path.join(__dirname,'../extension/search/movemaster_engine_bg.wasm'))});await run(false);await run(true);console.log('OU panel tests passed')})().catch(e=>{console.error(e);process.exit(1)})

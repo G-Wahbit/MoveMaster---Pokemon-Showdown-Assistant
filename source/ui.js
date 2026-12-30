@@ -384,10 +384,13 @@ function healthResult(r,e){
 }
 
 // ─── Smogon sets for OU, UU and RU ───────────────────────────────────────
-const books={},bookState={},usage={}
+const books={},bookState={},usage={},retryAt={}
+const RETRY=60000
 let setsToken=0
 function loadBook(format){
- if(isRandom(format)||books[format]||bookState[format]==='loading')return
+ if(isRandom(format)||books[format]||bookState[format]==='loading'||Date.now()<(retryAt[format]||0))return
+ // After a failed download, wait before trying again
+ retryAt[format]=Date.now()+RETRY
  bookState[format]='loading';dexInfo()
  window.postMessage({kind:'movemaster.sets',token:++setsToken,format},location.origin)
  setTimeout(()=>{if(bookState[format]==='loading'){bookState[format]='failed';dexInfo()}},15000)
@@ -398,7 +401,9 @@ function setsResult(token,r){
  if(r?.usage&&typeof r.usage==='object')usage[format]=r.usage
  if(r?.sets){books[format]=convert(r.sets);bookState[format]=Object.keys(books[format]).length?'ready':'failed'}
  else bookState[format]='failed'
- cache=null;dexInfo()
+ // Only new data is worth a fresh read. Dropping the cache on a failure would throw away the running search.
+ if(r?.sets||r?.usage)cache=null
+ dexInfo()
 }
 const bookFor=f=>isRandom(f)?db:books[f]||null
 const usageFor=f=>isRandom(f)?null:usage[f]||null
@@ -651,10 +656,20 @@ function paintOverlay(el){
  ov.update({settings:s,accent:settings.accent(s),el,x:cache.x,a:cache.a,opts:cache.opts,pick:cache.pick,ranked:cache.neural?cache.ranked:null,switchInfo:cache.switchInfo})
 }
 
+// Whether this request has waited too long. Timed from the request, not the cache, so repeated fresh reads can't hold it off.
+function stalled(st,room){
+ if(!st)return false
+ const req=room.request||room.battle?.request
+ if(st.waitReq!==req){st.waitReq=req;st.waitSince=Date.now()}
+ return S().stallGuard&&Date.now()-st.waitSince>Math.max(15000,(cache?.timeout||0)+8000)
+}
+
 // ─── Team Preview ────────────────────────────────────────────────────────
 function preview(el,room,rid,st){
  const buttons=[...el.querySelectorAll('button[name=chooseTeamPreview]')].filter(b=>visible(b)&&!b.disabled)
  if(!buttons.length)return false
+ // With Illusion on the team, Showdown asks for the whole order. The lead is chosen, so keep the rest as they are.
+ if($('#auto').checked&&st&&allowed()&&room.choice?.done>0&&!room.choice.waiting&&st.sent===(room.request||room.battle?.request)){buttons[0].click();return true}
  const s=S(),engine=engineFor(s)
  const x=read(room,el,isRandom())
  const far=room?.battle?.farSide||room?.battle?.yourSide
@@ -675,9 +690,10 @@ function preview(el,room,rid,st){
   if(top){const pr=probs(cache.result);cache.engineLead={pos:top.pos,name:x.side[top.pos].name,prob:pr[cache.result.choices.indexOf(top)]};glSet('online',undefined,Number(cache.result.ms)||G(engine).ms,engine)}
   cache.result=null;renderRec();render(buildLive(cache))
  }
- if(cache.pending&&Date.now()-cache.since<=cache.timeout)return true
+ const late=stalled(st,room)
+ if(cache.pending&&!late&&Date.now()-cache.since<=cache.timeout)return true
  if(cache.pending){cache.pending=false;renderRec();glPaint()}
- if($('#auto').checked&&st&&allowed()&&leadSent!==key&&Date.now()-cache.since>cache.delay){
+ if($('#auto').checked&&st&&allowed()&&leadSent!==key&&(late||Date.now()-cache.since>cache.delay)){
   const pos=s.lead==='first'?0:cache.engineLead?cache.engineLead.pos:cache.leads.length?cache.leads[0].pos:0
   const b=buttons.find(b=>Number(b.value)===pos)||buttons[0]
   leadSent=key;Object.assign(st,{sent:room.request||room.battle?.request,rqid:room.request?.rqid})
@@ -710,7 +726,7 @@ function tick(){
   return
  }
  const room=roomFor(rid),st=session?.live.get(rid)
- if(previousRoom!==rid){previousRoom=rid;lastSwitch=st?.lastSwitch??-20;lastChoice=st?.lastChoice||'';cache=null}
+ if(previousRoom!==rid){previousRoom=rid;lastSwitch=st?.lastSwitch??-20;lastChoice=st?.lastChoice||'';cache=null;if(st)st.waitReq=null}
  if(finished(room)){$('#turn').textContent='Battle finished';ov.clear();return}
  if(st&&room.battlePaused)return
  if(st&&room.battle?.atQueueEnd===false&&!room.battlePaused){room.battle.seekTurn?.(Infinity);return}
@@ -749,7 +765,8 @@ function tick(){
   renderRec();glPaint()
  }
  paintOverlay(el)
- if(cache.pending&&Date.now()-cache.since<=cache.timeout)return
+ const late=stalled(st,room)
+ if(cache.pending&&!late&&Date.now()-cache.since<=cache.timeout)return
  if(cache.pending){cache.pending=false;$('#engine').textContent='Model timeout · calculator';renderRec();glPaint()}
  if(cache.result){
   const chk=el.querySelector('input[name=terastallize]'),canTera=s.tera&&chk&&!chk.disabled
@@ -788,7 +805,7 @@ function tick(){
   }
  }else if(auto.checked&&opts.length&&!cache.pick&&!s.stallGuard)info('No reliable selection. Choose manually this turn.')
  // Backstop: if nothing has been sent long after the turn began, play the calculator's pick, or the first legal choice
- if(s.stallGuard&&auto.checked&&st&&opts.length&&x.participant&&!x.wait&&!room.choice?.waiting&&allowed()&&Date.now()-cache.since>Math.max(15000,(cache.timeout||0)+8000)){
+ if(late&&auto.checked&&st&&opts.length&&x.participant&&!x.wait&&!room.choice?.waiting&&allowed()){
   const token=[rid,x.rq??x.turn,x.turn,x.me.name,x.forced].join('|')
   if(token!==lastChoice&&(!st.sent||st.sent!==(room.request||room.battle?.request)||st.rqid!==x.rq)&&![...document.querySelectorAll('.ps-overlay,.ps-popup')].some(visible)){
    const want=cache.calc||cache.pick,o=want&&opts.find(o=>o.type===want.type&&o.pos===want.pos&&visible(o.b)&&!o.b.disabled)||opts.find(o=>visible(o.b)&&!o.b.disabled)

@@ -28428,9 +28428,12 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
   var books = {};
   var bookState = {};
   var usage = {};
+  var retryAt = {};
+  var RETRY = 6e4;
   var setsToken = 0;
   function loadBook(format) {
-    if (isRandom(format) || books[format] || bookState[format] === "loading") return;
+    if (isRandom(format) || books[format] || bookState[format] === "loading" || Date.now() < (retryAt[format] || 0)) return;
+    retryAt[format] = Date.now() + RETRY;
     bookState[format] = "loading";
     dexInfo();
     window.postMessage({ kind: "movemaster.sets", token: ++setsToken, format }, location.origin);
@@ -28449,7 +28452,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       books[format] = convert(r.sets);
       bookState[format] = Object.keys(books[format]).length ? "ready" : "failed";
     } else bookState[format] = "failed";
-    cache = null;
+    if (r?.sets || r?.usage) cache = null;
     dexInfo();
   }
   var bookFor = (f) => isRandom(f) ? db : books[f] || null;
@@ -28790,9 +28793,22 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
     }
     ov.update({ settings: s, accent: settings.accent(s), el, x: cache.x, a: cache.a, opts: cache.opts, pick: cache.pick, ranked: cache.neural ? cache.ranked : null, switchInfo: cache.switchInfo });
   }
+  function stalled(st, room) {
+    if (!st) return false;
+    const req = room.request || room.battle?.request;
+    if (st.waitReq !== req) {
+      st.waitReq = req;
+      st.waitSince = Date.now();
+    }
+    return S().stallGuard && Date.now() - st.waitSince > Math.max(15e3, (cache?.timeout || 0) + 8e3);
+  }
   function preview(el, room, rid, st) {
     const buttons = [...el.querySelectorAll("button[name=chooseTeamPreview]")].filter((b) => visible(b) && !b.disabled);
     if (!buttons.length) return false;
+    if ($("#auto").checked && st && allowed() && room.choice?.done > 0 && !room.choice.waiting && st.sent === (room.request || room.battle?.request)) {
+      buttons[0].click();
+      return true;
+    }
     const s = S(), engine = engineFor(s);
     const x = read(room, el, isRandom());
     const far = room?.battle?.farSide || room?.battle?.yourSide;
@@ -28824,13 +28840,14 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       renderRec();
       render(buildLive(cache));
     }
-    if (cache.pending && Date.now() - cache.since <= cache.timeout) return true;
+    const late = stalled(st, room);
+    if (cache.pending && !late && Date.now() - cache.since <= cache.timeout) return true;
     if (cache.pending) {
       cache.pending = false;
       renderRec();
       glPaint();
     }
-    if ($("#auto").checked && st && allowed() && leadSent !== key && Date.now() - cache.since > cache.delay) {
+    if ($("#auto").checked && st && allowed() && leadSent !== key && (late || Date.now() - cache.since > cache.delay)) {
       const pos = s.lead === "first" ? 0 : cache.engineLead ? cache.engineLead.pos : cache.leads.length ? cache.leads[0].pos : 0;
       const b = buttons.find((b2) => Number(b2.value) === pos) || buttons[0];
       leadSent = key;
@@ -28879,6 +28896,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       lastSwitch = st?.lastSwitch ?? -20;
       lastChoice = st?.lastChoice || "";
       cache = null;
+      if (st) st.waitReq = null;
     }
     if (finished(room)) {
       $("#turn").textContent = "Battle finished";
@@ -28937,7 +28955,8 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
       glPaint();
     }
     paintOverlay(el);
-    if (cache.pending && Date.now() - cache.since <= cache.timeout) return;
+    const late = stalled(st, room);
+    if (cache.pending && !late && Date.now() - cache.since <= cache.timeout) return;
     if (cache.pending) {
       cache.pending = false;
       $("#engine").textContent = "Model timeout \xB7 calculator";
@@ -28993,7 +29012,7 @@ footer svg{width:14px;height:14px;flex:none;color:var(--a1)}
         o.b.click();
       }
     } else if (auto.checked && opts.length && !cache.pick && !s.stallGuard) info("No reliable selection. Choose manually this turn.");
-    if (s.stallGuard && auto.checked && st && opts.length && x.participant && !x.wait && !room.choice?.waiting && allowed() && Date.now() - cache.since > Math.max(15e3, (cache.timeout || 0) + 8e3)) {
+    if (late && auto.checked && st && opts.length && x.participant && !x.wait && !room.choice?.waiting && allowed()) {
       const token = [rid, x.rq ?? x.turn, x.turn, x.me.name, x.forced].join("|");
       if (token !== lastChoice && (!st.sent || st.sent !== (room.request || room.battle?.request) || st.rqid !== x.rq) && ![...document.querySelectorAll(".ps-overlay,.ps-popup")].some(visible)) {
         const want = cache.calc || cache.pick, o = want && opts.find((o2) => o2.type === want.type && o2.pos === want.pos && visible(o2.b) && !o2.b.disabled) || opts.find((o2) => visible(o2.b) && !o2.b.disabled);
