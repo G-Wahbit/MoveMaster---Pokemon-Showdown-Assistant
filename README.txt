@@ -2,9 +2,9 @@ MoveMaster 5 | Built-in search + Gladion v1.1 | Gen 9 singles: Random Battle, OU
 
 1. Extract this whole folder to a permanent location. OU, UU and RU need
    nothing else: the search engine is built into the extension.
-2. For Random Battle, Gladion is optional and not included. Add your own copy
-   to the engine folder (file list and links in README.md, under Add Gladion),
-   then run Start Gladion.cmd and wait for Ready. Tested with 64-bit Python 3.10.
+2. For Random Battle, run Start Gladion.cmd and wait for Ready. Gladion comes
+   with the release download. It needs 64-bit Python 3.10, and the first run
+   installs a few packages. From the source code, add the files in README.md first.
 3. Remove the old TurnScout in edge://extensions or chrome://extensions.
    Enable Developer mode > Load unpacked > select the extension subfolder.
 4. Reload play.pokemonshowdown.com and use the classic desktop client. Start a
@@ -39,7 +39,7 @@ to http://127.0.0.1:18741/choose through its service worker. It excludes chat an
 login data. The server reconstructs the battle with poke-env 0.16.1 and uses the
 released ONNX weights and Python encoder. It returns ranked legal actions. No live
 model training, cloud API, text reasoning or deep tree search. The model has its
-own set priors. User-supplied PKMNExperience data informs the separate calculator
+own set priors. PKMNExperience data informs the separate calculator
 and fallback, including known opponent switch-ins and likely coverage. These are
 estimates. A switch may be defensive, forced, or a bluff.
 

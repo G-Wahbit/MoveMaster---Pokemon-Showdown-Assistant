@@ -16,8 +16,8 @@ for %%F in (gladion.onnx encoder_spec.json set_priors.json battles.py damage.py 
 )
 if defined MISSING (
  echo.
- echo Gladion is not included with MoveMaster. Add the files above to the engine folder.
- echo The download links are in README.md, under "Add Gladion".
+ echo Gladion comes with the MoveMaster release download. With the source code, add the files above to the engine folder.
+ echo The download links are in README.md, under "Start Gladion".
  goto end
 )
 if exist "..\..\work\v2\deps\poke_env\__init__.py" (

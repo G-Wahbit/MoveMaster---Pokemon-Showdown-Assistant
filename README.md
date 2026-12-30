@@ -1,15 +1,15 @@
 # MoveMaster
-A Pokémon Showdown assistant with a quiet in-game overlay and an automatic play mode. In OU, UU and RU a search engine built into the extension plays each turn, with nothing to install. In Random Battle it uses [Gladion](https://huggingface.co/Panure/gladion-v1.1-22m) if you add it. A damage calculator with Smogon sets backs both up.
+A Pokémon Showdown assistant with a quiet in-game overlay and an automatic play mode. In OU, UU and RU a search engine built into the extension plays each turn, with nothing to install. In Random Battle it uses [Gladion](https://huggingface.co/Panure/gladion-v1.1-22m), a neural network that comes with the release download. A damage calculator with Smogon sets backs both up.
 
 
 ## Install
 
-1. Download this repo (**Code > Download ZIP**) and extract it somewhere permanent.
+1. Download the zip from the [latest release](https://github.com/G-Wahbit/MoveMaster---Pokemon-Showdown-Assistant/releases/latest) and extract it somewhere permanent. It includes Gladion. **Code > Download ZIP** doesn't.
 2. Open `edge://extensions` or `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the `extension` folder.
 4. Reload https://play.pokemonshowdown.com and start a battle.
 
-That's all for OU, UU and RU. Random Battle works straight away with the calculator, and plays better with Gladion (below).
+That's all for OU, UU and RU. Random Battle works straight away with the calculator, and plays better once you start Gladion (below).
 
 ## The search (OU, UU, RU)
 
@@ -38,11 +38,16 @@ If a Pokémon has no usage stats, MoveMaster falls back to Smogon's published se
 - **Tiers:** on or off for each of OU, UU and RU, in the Play tab or Settings.
 - **Search time:** 300 ms to 8 s per turn, 2 s by default. Longer searches play better.
 
-## Add Gladion (Random Battle)
+## Start Gladion (Random Battle)
 
-Gladion is a separate project, so you add your own copy. Without it, Random Battle uses the calculator. You need 64-bit [Python 3.10](https://www.python.org/downloads/), with "Add Python to PATH" ticked during setup.
+Gladion comes with the release download. Until you start it, Random Battle uses the calculator. You need 64-bit [Python 3.10](https://www.python.org/downloads/), with "Add Python to PATH" ticked during setup.
 
-1. Download these 10 files and put them all straight into the `engine` folder, next to `server.py`. Keep the file names the same.
+1. Run `Start Gladion.cmd`. The first run needs the internet to install a few Python packages.
+2. Wait for `Ready`, and leave the window open while you play.
+
+### If you're using the source code instead
+
+The model is too big to keep in this repo. Download these 10 files and put them all straight into the `engine` folder, next to `server.py`. Keep the file names the same.
 
 | File | Get it from |
 |---|---|
@@ -57,8 +62,7 @@ Gladion is a separate project, so you add your own copy. Without it, Random Batt
 | `setpriors.py` | [GitHub](https://github.com/SlimSeb/Elsa-Mina/blob/adb45d5f38228ea8ae39e670c84d8195d8ac29fe/tools/gladion/setpriors.py) |
 | `battles.py` | [GitHub](https://github.com/SlimSeb/Elsa-Mina/blob/adb45d5f38228ea8ae39e670c84d8195d8ac29fe/tools/gladion/tests/battles.py) |
 
-2. Run `Start Gladion.cmd`. The first run installs what it needs. If a file is missing, it tells you which one.
-3. Wait for `Ready`, and leave the window open while you play.
+If a file is missing, `Start Gladion.cmd` tells you which one.
 
 Use the exact versions linked above. MoveMaster only accepts the Gladion v1.1 model and stops with `Incorrect model hash` for any other.
 
