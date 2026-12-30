@@ -36,7 +36,9 @@ async function search(packet,timeout){
  await searchHost()
  const states=packet.states.filter(s=>typeof s==='string'&&s.length<40000).slice(0,8)
  const ms=Math.min(8000,Math.max(100,Number(packet.ms)||1500))
- const r=await Promise.race([chrome.runtime.sendMessage({target:'movemaster.search',states,ms}),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),timeout))])
+ // The page can take a moment to start listening after it is created, so ask again briefly if nobody answers
+ const ask=async()=>{for(let i=0;;i++){try{return await chrome.runtime.sendMessage({target:'movemaster.search',states,ms})}catch(e){if(i>=15||!/Receiving end/i.test(String(e?.message)))throw e;await new Promise(r=>setTimeout(r,150))}}}
+ const r=await Promise.race([ask(),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),timeout))])
  if(r?.results){served.n++;served.total+=r.ms}
  return r
 }

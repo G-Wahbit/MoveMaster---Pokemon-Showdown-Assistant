@@ -6,12 +6,12 @@ const roomsFor=format=>[...document.querySelectorAll('[id^="room-battle-'+format
 // The team saved in Showdown's Teambuilder for this format, by name if one is given.
 function teamFor(format,name){
  const teams=(window.Storage?.teams||[]).filter(t=>t&&t.format===format)
- return name?teams.find(t=>toID(t.name)===toID(name)):teams[0]
+ return name&&teams.find(t=>t.name===name)||name&&teams.find(t=>toID(t.name)===toID(name))||teams[0]
 }
 class Session{
  constructor(limit,width,o={}){
   this.limit=limit;this.width=width;this.live=new Map();this.done=new Set()
-  this.format=o.format||'gen9randombattle';this.label=o.label||'Gen 9 Random Battle';this.mode=o.mode||'ladder';this.random=o.random??/random/.test(this.format)
+  this.format=o.format||'gen9randombattle';this.label=o.label||(/random/.test(o.format||'random')?'Gen 9 Random Battle':o.format);this.mode=o.mode||'ladder';this.random=o.random??/random/.test(this.format)
   this.target=toID(o.target);this.allow=new Set(String(o.allow||'').split(/[,;\n]+/).map(toID).filter(Boolean));this.teamName=o.team||''
   this.next=0;this.pending=false;this.focus='';this.since=0;this.count=0;this.gone=0
   for(const id of this.rooms())if(finished(roomFor(id)))this.done.add(id)
@@ -20,7 +20,7 @@ class Session{
  summary(){return this.count+' / '+(this.limit===Infinity?'∞':this.limit)+' completed · '+this.live.size+' active'+(this.pending?this.mode==='ladder'?' · searching':this.mode==='challenge'?' · challenge sent':' · accepting':'')}
  cancel(){
   if(this.pending){
-   if(this.mode==='ladder')document.querySelector('#room- button[name=cancelSearch]')?.click()
+   if(this.mode==='ladder'){document.querySelector('#room- button[name=cancelSearch]')?.click();window.app?.send?.('/cancelsearch')}
    if(this.mode==='challenge'&&this.target)window.app?.send?.('/cancelchallenge '+this.target)
   }
   this.pending=false
@@ -30,7 +30,7 @@ class Session{
   const app=window.app
   if(!app?.send||!app.sendTeam)return 'Challenges need the classic Showdown client.'
   let team=null
-  if(!this.random){team=teamFor(this.format,this.teamName);if(!team)return 'No '+this.format+' team'+(this.teamName?' named '+this.teamName:'')+' in your Teambuilder.'}
+  if(!this.random){team=teamFor(this.format,this.teamName);if(!team)return 'No '+this.label+' team in your Teambuilder. Build one there, then pick it in the Play tab.'}
   app.sendTeam(team,()=>app.send(command))
  }
  update(now,visibleId,blocked){
@@ -38,7 +38,7 @@ class Session{
   for(const [id,st] of this.live){
    const r=roomFor(id)
    if(finished(r)){
-    this.live.delete(id);this.done.add(id);if(this.done.size>500)this.done.delete(this.done.values().next().value);this.count++;this.next=now+1500
+    this.live.delete(id);this.done.add(id);try{this.onDone?.(id,r)}catch{};if(this.done.size>500)this.done.delete(this.done.values().next().value);this.count++;this.next=now+1500
     if(this.count<this.limit&&st.queued&&window.app?.leaveRoom){
      if(!r.battle?.ended&&r.battleEnded)r.battle?.seekTurn?.(Infinity)
      if(r.battle?.ended)window.app.leaveRoom(id)
@@ -79,6 +79,12 @@ class Session{
    if(!this.target)return {stop:'Enter a username to challenge.'}
    const err=this.send('/challenge '+this.target+', '+this.format);if(err)return {stop:err}
    this.pending=true;this.sentAt=now;this.gone=0;this.deadline=now+300000;this.notice='Challenged '+this.target+'.'
+  }else if(canStart&&window.app?.sendTeam){
+   // Search directly, the way Showdown's own Battle! button does (team first, then /search),
+   // so nothing has to be chosen on Home. Random Battle sends no team.
+   if(!window.app?.user?.get?.('named'))return {stop:'Log in to Showdown first.'}
+   const err=this.send('/search '+this.format);if(err)return {stop:err}
+   this.pending=true;this.deadline=now+300000;this.notice='Searching for a '+this.label+' battle.'
   }else if(canStart){
    if(format?.value!==this.format)this.notice='Select '+this.label+' on Home.'
    else if(btn&&!btn.disabled&&!btn.classList.contains('disabled')&&/Battle!/.test(btn.textContent)&&!home.querySelector('[name=cancelSearch]')){

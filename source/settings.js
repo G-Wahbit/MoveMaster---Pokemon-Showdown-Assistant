@@ -38,9 +38,11 @@ const defaults={
  // The built-in search for OU, UU and RU
  search:true,searchFormats:{gen9ou:true,gen9uu:true,gen9ru:true},searchMs:2000,
  // Play
- format:'gen9randombattle',mode:'ladder',challengeName:'',acceptFrom:'',teamName:'',lead:'auto',
+ format:'gen9randombattle',mode:'ladder',challengeName:'',acceptFrom:'',teamName:'',teams:{gen9ou:'',gen9uu:'',gen9ru:''},lead:'auto',
  // Automation
  thinkMs:450,jitter:0,
+ // Safety nets: shorter searches when the turn timer runs low, and the calculator's pick if a turn stalls
+ timerAware:true,stallGuard:true,
  // Display
  theme:'cosmic',accent:'cosmic',customAccent:'',linkAccent:true,width:376,scale:100,opacity:94,blur:true,density:'cozy',motion:true,sprites:true,
  dock:'right',autoHide:false,
@@ -58,7 +60,7 @@ const defaults={
 
 const ranges={timeout:[800,6000],minConfidence:[0,90],ranks:[1,6],thinkMs:[300,6000],jitter:[0,4000],width:[300,560],scale:[80,130],opacity:[60,100],
  particleDensity:[5,100],particleSpeed:[5,100],overlayOpacity:[30,100],overlayScale:[70,130],searchMs:[300,8000]}
-const NESTED=['sections','hud','searchFormats']
+const NESTED=['sections','hud','searchFormats','teams']
 const clamp=(v,[lo,hi])=>Math.min(hi,Math.max(lo,Math.round(v)))
 const clean=(v,n=64)=>String(v).replace(/[\u0000-\u001f<>]/g,'').slice(0,n)
 
@@ -69,7 +71,7 @@ function sanitize(raw){
   const d=defaults[k],v=raw[k]
   if(v===undefined)continue
   if(NESTED.includes(k)){
-   if(v&&typeof v==='object')for(const s of Object.keys(d))if(typeof v[s]==='boolean')out[k][s]=v[s]
+   if(v&&typeof v==='object')for(const s of Object.keys(d))if(typeof v[s]==='boolean'&&typeof d[s]==='boolean'||typeof v[s]==='string'&&typeof d[s]==='string')out[k][s]=typeof v[s]==='string'?clean(v[s],64):v[s]
   }else if(k==='pos'){
    if(v&&Number.isFinite(v.top)&&Number.isFinite(v.right))out.pos={top:Math.max(0,v.top),right:Math.max(0,v.right)}
   }else if(typeof d==='number'){
@@ -94,6 +96,8 @@ function load(){
    const o=JSON.parse(raw)
    // Version 2 made the battle overlay quieter, so older overlay sizes give way to the new defaults.
    if(o&&(o.v||1)<2){delete o.overlayOpacity;delete o.overlayScale;o.v=2}
+   // One team per tier: a team picked before that applies to the tier it was picked in.
+   if(o&&o.teamName&&!o.teams&&/^gen9(ou|uu|ru)$/.test(o.format))o.teams={[o.format]:o.teamName}
    return sanitize(o)
   }
   // Carry settings over from TurnScout, but start on the new MoveMaster look.

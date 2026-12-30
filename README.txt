@@ -19,9 +19,9 @@ MoveMaster 5 | Built-in search + Gladion v1.1 | Gen 9 singles: Random Battle, OU
 6. For automated play, use a Showdown-registered bot. Request approval via /ht,
    Something else > I want to register my bot. Confirm the registered username
    in the Play tab only after approval. Confirmation checks the local username,
-   not the server registry. Enable Auto-play for one game, then optionally
-   Auto-queue one game on Home with the same format selected, or pick Accept
-   challenges or Challenge a player in the Play tab. Stay on the game.
+   not the server registry. Pick the tier and, for OU, UU or RU, your team in
+   the Play tab, then enable Auto-play. It searches the ladder itself, or pick
+   Accept challenges or Challenge a player there. Stay on the game.
    Escape or Stop both stops future actions. Cancel submitted choices or a pending
    search in Showdown itself. Closing the server alone leaves fallback play active.
    https://www.smogon.com/forums/threads/bot-rules-and-resources.3790254/

@@ -195,6 +195,23 @@ button.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg3
 button.btn.ghost:hover{color:var(--fg);border-color:var(--line2)}
 .seg button:disabled{opacity:.45;cursor:not-allowed}
 .search{margin-bottom:2px}
+.teams{display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px}
+.teamcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--fg);cursor:pointer;transition:border-color .15s,background .15s}
+.teamcard:hover:not(:disabled){border-color:var(--a2)}
+.teamcard.on{border-color:var(--a1);background:color-mix(in srgb,var(--a1) 14%,var(--bg2));box-shadow:0 0 0 1px var(--a1) inset}
+.teamcard:disabled{opacity:.55;cursor:default}
+.teamcard .tn{font-weight:700;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.teamcard .tm{display:flex;flex-wrap:wrap;gap:0;max-width:100%}
+.teamcard .tm>*{flex:none}
+.teamcard .tm i{font-style:normal;font-size:10px;opacity:.7;width:22px;text-align:center}
+.ready{display:grid;gap:2px}
+.rd{display:grid;grid-template-columns:14px 1fr;column-gap:8px;align-items:baseline;padding:5px 0}
+.rd i{width:8px;height:8px;border-radius:50%;background:var(--fg3);align-self:center;grid-row:span 2}
+.rd.ok i{background:var(--good)}.rd.bad i{background:var(--bad);box-shadow:0 0 8px var(--bad)}.rd.warn i{background:var(--mid)}.rd.wait i{background:var(--a2);animation:pulse 1.2s ease-in-out infinite}
+.rd span{font-size:12.5px;font-weight:600}.rd small{grid-column:2;font-size:11px;color:var(--fg2)}.rd small:empty{display:none}
+.rd.bad span{color:var(--bad)}
+.rec-grid{margin-top:8px}
+.btn.tiny{font-size:11px;padding:3px 8px;margin-top:2px}
 .sub{margin:12px 0 2px;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--a2)}
 .note{display:block;margin-top:6px;line-height:1.4}
 .credits{text-align:center;display:block;line-height:1.5}
