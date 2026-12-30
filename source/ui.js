@@ -14,7 +14,7 @@ const V=require('./view')
 const css=require('./style')
 const {esc}=V
 const S=()=>settings.get()
-const VERSION='5.0'
+const VERSION='5.1'
 const NAME='MoveMaster'
 const FORMATS=settings.FORMATS
 const isRandom=(f=S().format)=>!!FORMATS[f]?.random
