@@ -8,7 +8,7 @@ Search engine for OU, UU and RU: poke-engine by pmariglia, MIT License,
 https://github.com/pmariglia/poke-engine, compiled to WebAssembly in
 extension/search. Copyright (c) 2024 pmariglia.
 The Rust crates compiled in with it are listed in THIRD-PARTY-LICENSES.txt.
-Random Battle engine (in the release download, not in the repo): Gladion v1.1 by
+Random Battle engine (included in engine/): Gladion v1.1 by
 Panure, MIT License, full text in engine/LICENSE-Gladion.txt,
 https://huggingface.co/Panure/gladion-v1.1-22m, with helper code from Elsa-Mina,
 MIT License, Copyright (c) 2024 Slimane F, https://github.com/SlimSeb/Elsa-Mina

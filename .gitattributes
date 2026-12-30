@@ -3,3 +3,6 @@
 
 # Windows launchers need Windows line endings
 *.cmd text eol=crlf
+
+# Gladion files stay byte-for-byte as published
+*.onnx binary

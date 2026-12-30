@@ -1,10 +1,10 @@
 # MoveMaster
-A Pokémon Showdown assistant with a quiet in-game overlay and an automatic play mode. In OU, UU and RU a search engine built into the extension plays each turn, with nothing to install. In Random Battle it uses [Gladion](https://huggingface.co/Panure/gladion-v1.1-22m), a neural network that comes with the release download. A damage calculator with Smogon sets backs both up.
+A Pokémon Showdown assistant with a quiet in-game overlay and an automatic play mode. In OU, UU and RU a search engine built into the extension plays each turn, with nothing to install. In Random Battle it uses [Gladion](https://huggingface.co/Panure/gladion-v1.1-22m), a neural network that comes included. A damage calculator with Smogon sets backs both up.
 
 
 ## Install
 
-1. Download the zip from the [latest release](https://github.com/G-Wahbit/MoveMaster---Pokemon-Showdown-Assistant/releases/latest) and extract it somewhere permanent. It includes Gladion. **Code > Download ZIP** doesn't.
+1. Download **Source code (zip)** from the [latest release](https://github.com/G-Wahbit/MoveMaster---Pokemon-Showdown-Assistant/releases/latest) and extract it somewhere permanent. Gladion is included.
 2. Open `edge://extensions` or `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the `extension` folder.
 4. Reload https://play.pokemonshowdown.com and start a battle.
@@ -40,31 +40,12 @@ If a Pokémon has no usage stats, MoveMaster falls back to Smogon's published se
 
 ## Start Gladion (Random Battle)
 
-Gladion comes with the release download. Until you start it, Random Battle uses the calculator. You need 64-bit [Python 3.10](https://www.python.org/downloads/), with "Add Python to PATH" ticked during setup.
+Gladion comes with MoveMaster. Until you start it, Random Battle uses the calculator. You need 64-bit [Python 3.10](https://www.python.org/downloads/), with "Add Python to PATH" ticked during setup.
 
 1. Run `Start Gladion.cmd`. The first run needs the internet to install a few Python packages.
 2. Wait for `Ready`, and leave the window open while you play.
 
-### If you're using the source code instead
-
-The model is too big to keep in this repo. Download these 10 files and put them all straight into the `engine` folder, next to `server.py`. Keep the file names the same.
-
-| File | Get it from |
-|---|---|
-| `gladion.onnx` | [Hugging Face](https://huggingface.co/Panure/gladion-v1.1-22m/blob/2958c718436db473f7afa8c33ea0a42bb7ab288e/gladion.onnx) |
-| `encoder_spec.json` | [Hugging Face](https://huggingface.co/Panure/gladion-v1.1-22m/blob/2958c718436db473f7afa8c33ea0a42bb7ab288e/encoder_spec.json) |
-| `set_priors.json` | [Hugging Face](https://huggingface.co/Panure/gladion-v1.1-22m/blob/2958c718436db473f7afa8c33ea0a42bb7ab288e/set_priors.json) |
-| `damage.py` | [GitHub](https://github.com/SlimSeb/Elsa-Mina/blob/adb45d5f38228ea8ae39e670c84d8195d8ac29fe/tools/gladion/damage.py) |
-| `effects.py` | [GitHub](https://github.com/SlimSeb/Elsa-Mina/blob/adb45d5f38228ea8ae39e670c84d8195d8ac29fe/tools/gladion/effects.py) |
-| `encoder.py` | [GitHub](https://github.com/SlimSeb/Elsa-Mina/blob/adb45d5f38228ea8ae39e670c84d8195d8ac29fe/tools/gladion/encoder.py) |
-| `encoder_v2.py` | [GitHub](https://github.com/SlimSeb/Elsa-Mina/blob/adb45d5f38228ea8ae39e670c84d8195d8ac29fe/tools/gladion/encoder_v2.py) |
-| `history.py` | [GitHub](https://github.com/SlimSeb/Elsa-Mina/blob/adb45d5f38228ea8ae39e670c84d8195d8ac29fe/tools/gladion/history.py) |
-| `setpriors.py` | [GitHub](https://github.com/SlimSeb/Elsa-Mina/blob/adb45d5f38228ea8ae39e670c84d8195d8ac29fe/tools/gladion/setpriors.py) |
-| `battles.py` | [GitHub](https://github.com/SlimSeb/Elsa-Mina/blob/adb45d5f38228ea8ae39e670c84d8195d8ac29fe/tools/gladion/tests/battles.py) |
-
-If a file is missing, `Start Gladion.cmd` tells you which one.
-
-Use the exact versions linked above. MoveMaster only accepts the Gladion v1.1 model and stops with `Incorrect model hash` for any other.
+MoveMaster only accepts the Gladion v1.1 model and stops with `Incorrect model hash` for any other.
 
 Gladion is by [Panure](https://huggingface.co/Panure/gladion-v1.1-22m) and [SlimSeb](https://github.com/SlimSeb/Elsa-Mina/tree/main/tools/gladion).
 

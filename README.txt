@@ -2,9 +2,9 @@ MoveMaster 5 | Built-in search + Gladion v1.1 | Gen 9 singles: Random Battle, OU
 
 1. Extract this whole folder to a permanent location. OU, UU and RU need
    nothing else: the search engine is built into the extension.
-2. For Random Battle, run Start Gladion.cmd and wait for Ready. Gladion comes
-   with the release download. It needs 64-bit Python 3.10, and the first run
-   installs a few packages. From the source code, add the files in README.md first.
+2. For Random Battle, run Start Gladion.cmd and wait for Ready. Gladion is
+   included. It needs 64-bit Python 3.10, and the first run installs a few
+   packages.
 3. Remove the old TurnScout in edge://extensions or chrome://extensions.
    Enable Developer mode > Load unpacked > select the extension subfolder.
 4. Reload play.pokemonshowdown.com and use the classic desktop client. Start a
