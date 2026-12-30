@@ -70,7 +70,7 @@ Gladion is by [Panure](https://huggingface.co/Panure/gladion-v1.1-22m) and [Slim
 MoveMaster sits beside the Showdown window as one panel with five tabs. It opens in the **Cosmic** theme: deep black with orange nebula light and slow drifting embers.
 
 - **Battle** shows the recommended play: the search's or Gladion's pick with its confidence, the top ranked actions, a position eval and whether the calculator agrees. Below it: both active Pokémon, a speed comparison, damage bars with KO and roll markers, the opponent's threats and likely sets, field conditions and both teams. At Team Preview it shows the lead the search chose, or the calculator's best lead.
-- **Play** picks the format (Random Battle, OU, UU or RU), which tiers the search plays, and how automated games start: ladder search, accepting challenges, or challenging a player by username.
+- **Play** picks the format (Random Battle, OU, UU or RU), your team for each tier, which tiers the search plays, and how automated games start: ladder search, accepting challenges, or challenging a player by username.
 - **Dex** searches the set list for the current format.
 - **Log** lists each turn's decision and saves the log as JSON.
 - **Settings** is described below.
@@ -102,6 +102,17 @@ Opacity and size are adjustable, and Alt+O hides it all.
 
 OU, UU and RU need a team for that format in Showdown's Teambuilder. Pick it in the Play tab, which lists your Teambuilder teams for the tier with their Pokémon. Until you pick one, MoveMaster uses the first. At Team Preview it leads with the search's pick (or the calculator's best matchup), or your first slot if you prefer.
 
+## Ready check and record
+
+The Play tab has a ready check that lists everything automated play needs: being logged in, the classic client, the confirmed bot account, a team for the tier and the engine. Anything missing shows in red with what to do about it, and automated play won't start until it's fixed.
+
+It also keeps a won and lost record for each tier from the games the bot plays, kept in your browser.
+
+## Safety nets
+
+- **Watch the turn timer:** when Showdown's timer is on, each search uses at most 40% of the time left.
+- **Never stall a turn:** if nothing has been sent 15 seconds into a turn, MoveMaster plays the calculator's pick, or the first legal choice.
+
 ## Starting games
 
 All three ways need the registered-bot confirmation in the Play tab.
@@ -122,7 +133,7 @@ Everything is saved in the browser. You can search the settings, reset one secti
 | Particles | On or off, style (embers, stardust, wisps, petals, bubbles, sparks or fireflies), amount, speed, twinkling stars, shooting stars, soft glow |
 | Panel | Density, snap side, width, scale, opacity, frosted glass, animations, Pokémon icons, collapse outside battles |
 | Battle view | Show or hide your moves, threats, likely sets, field and teams |
-| Automation | Think time and random extra delay |
+| Automation | Think time, random extra delay, watch the turn timer, never stall a turn |
 | Controls | Alt+1–4 moves, Alt+T collapse, Alt+O overlay. Escape always stops automated play. |
 
 Particles pause when the panel is collapsed, when the tab is hidden, or when animations are off.

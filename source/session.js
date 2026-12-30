@@ -38,7 +38,7 @@ class Session{
   for(const [id,st] of this.live){
    const r=roomFor(id)
    if(finished(r)){
-    this.live.delete(id);this.done.add(id);if(this.done.size>500)this.done.delete(this.done.values().next().value);this.count++;this.next=now+1500
+    this.live.delete(id);this.done.add(id);try{this.onDone?.(id,r)}catch{};if(this.done.size>500)this.done.delete(this.done.values().next().value);this.count++;this.next=now+1500
     if(this.count<this.limit&&st.queued&&window.app?.leaveRoom){
      if(!r.battle?.ended&&r.battleEnded)r.battle?.seekTurn?.(Infinity)
      if(r.battle?.ended)window.app.leaveRoom(id)

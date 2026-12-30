@@ -11,8 +11,8 @@ async function run(fp){
  w.setInterval=fn=>tick=fn;w.Date.now=()=>t
  w.HTMLElement.prototype.getClientRects=()=>[1]
  w.HTMLCanvasElement.prototype.getContext=()=>null
- w.localStorage.setItem('movemaster.settings.v1',JSON.stringify({format:'gen9ou',lead:'auto',search:fp,searchMs:300}))
- w.app={user:{get:()=>'testbot'},rooms:{}}
+ w.localStorage.setItem('movemaster.settings.v1',JSON.stringify({format:'gen9ou',lead:'auto',search:fp,searchMs:fp?1000:300}))
+ w.app={user:{get:()=>'testbot'},rooms:{},sent:[],send(c){this.sent.push(c)},sendTeam(t,cb){this.team=t;cb()}}
  w.Storage={teams:[{name:'Stall',format:'gen9ou',team:'Blissey||heavydutyboots|naturalcure|seismictoss,softboiled|||||||]Kingambit||blackglasses|supremeoverlord|kowtowcleave|||||||'},{name:'Offense',format:'gen9ou',team:'Great Tusk,Kingambit,Gholdengo'},{name:'UU team',format:'gen9uu',team:'Blissey'}]}
  w.addEventListener('message',e=>{if(e.data?.kind==='movemaster.ask')asks.push(e.data);if(e.data?.kind==='movemaster.sets')setAsks.push(e.data)})
  w.eval(fs.readFileSync('../extension/scout.js','utf8'))
@@ -30,10 +30,14 @@ async function run(fp){
  assert(cards[0].classList.contains('on'),'first team is used until one is picked')
  assert.equal(cards[1].querySelectorAll('.tm > *').length,3,'each team shows its Pokémon')
  cards[1].click();await wait()
- assert.equal(JSON.parse(w.localStorage.getItem('movemaster.settings.v1')).teamName,'Offense')
+ assert.equal(JSON.parse(w.localStorage.getItem('movemaster.settings.v1')).teams.gen9ou,'Offense')
  assert($('#teams').querySelector('[data-team="1"]').classList.contains('on'))
  cards[0].ownerDocument;$('#teams').querySelector('[data-team="0"]').click();await wait()
  $('nav [data-tab=battle]').click()
+ // The ready check names what is missing, and automated play won't start until it's fixed
+ $('nav [data-tab=bot]').click();tick()
+ const rows=()=>[...$('#ready').querySelectorAll('.rd')].map(r=>r.className.split(' ')[1]+':'+r.querySelector('span').textContent)
+ assert(rows().includes('bad:Bot account confirmed'));assert(rows().includes('ok:OU team'));assert(rows().includes('ok:Logged in to Showdown'))
  const rid='battle-gen9ou-5',el=doc.createElement('div');el.id='room-'+rid
  el.innerHTML='<button name="chooseTeamPreview" value="0">Blissey</button><button name="chooseTeamPreview" value="1">Kingambit</button>'
  el.onclick=e=>clicked.push(e.target.textContent);doc.body.append(el)
@@ -41,11 +45,16 @@ async function run(fp){
   {ident:'p1: Kingambit',details:'Kingambit, M',condition:'341/341',hp:341,maxhp:341,moves:['kowtowcleave','suckerpunch','ironhead','swordsdance'],item:'blackglasses',ability:'supremeoverlord',stats:{atk:405,def:276,spa:156,spd:206,spe:136}}]
  const previewLog=['|player|p1|testbot|1|','|player|p2|rival|2|','|gen|9','|tier|[Gen 9] OU','|clearpoke','|poke|p1|Blissey, F|','|poke|p1|Kingambit, M|','|poke|p2|Great Tusk|','|poke|p2|Gholdengo|','|teampreview','|c|rival|hi there']
  const room=w.app.rooms[rid]={request:{teamPreview:true,side:{id:'p1',pokemon:team},rqid:1},battle:{turn:0,stepQueue:previewLog,farSide:{pokemon:[{speciesForme:'Great Tusk'},{speciesForme:'Gholdengo'}],active:[]},nearSide:{active:[]}}}
- $('#name').value='testbot';$('#ok').click();$('#auto').click()
+ $('#auto').click();assert.equal($('#auto').checked,false);assert.match($('#info').textContent,/Confirm the registered bot/)
+ $('#name').value='testbot';$('#ok').click();tick()
+ assert(rows().includes('ok:Bot account confirmed'))
+ $('nav [data-tab=battle]').click()
+ $('#auto').click()
  tick();await wait()
  if(fp){
+  asks.splice(0,asks.length-1) // confirming the account and starting automation each start a fresh read
   assert.equal(asks.length,1,'Team Preview goes to the search');const a=asks[0]
-  assert.equal(a.engine,'search');assert.equal(a.packet.ms,300);assert(a.packet.states.length>=2)
+  assert.equal(a.engine,'search');assert.equal(a.packet.ms,1000);assert(a.packet.states.length>=2)
   assert(a.packet.states.every(x=>x.endsWith('/true')&&/GHOLDENGO,100,STEEL,GHOST/.test(x)&&/GOODASGOLD/.test(x)),'preview state with usage-based foe sets')
   t+=1000;tick();assert.equal(clicked.length,0,'waits for the search')
   answer(w,a);await wait();tick()
@@ -63,9 +72,10 @@ async function run(fp){
  team[1].active=true;team[0].active=false;[team[0],team[1]]=[team[1],team[0]]
  room.request={side:{id:'p1',pokemon:team},rqid:2,active:[{moves:[{move:'Kowtow Cleave',id:'kowtowcleave'},{move:'Sucker Punch',id:'suckerpunch'},{move:'Iron Head',id:'ironhead'},{move:'Swords Dance',id:'swordsdance'}]}]}
  room.battle={turn:1,stepQueue:['|switch|p1a: Kingambit|Kingambit, M|341/341','|switch|p2a: Gholdengo|Gholdengo|100/100','|turn|1'],nearSide:{active:[{speciesForme:'Kingambit',level:100,hp:341,maxhp:341}]},farSide:{active:[{speciesForme:'Gholdengo',level:100,hp:100,maxhp:100,moveTrack:[]}],pokemon:[{speciesForme:'Great Tusk'},{speciesForme:'Gholdengo',hp:100,maxhp:100}]}}
+ if(fp)room.battle.kickingInactive=8 // 8 seconds left on the turn timer
  tick();await wait()
  if(fp){
-  assert.equal(asks.length,2);const a=asks[1];assert.equal(a.engine,'search')
+  assert.equal(asks.length,2);assert.equal(asks[1].packet.ms,800,'search time capped by the timer');const a=asks[1];assert.equal(a.engine,'search')
   assert(a.packet.states.every(x=>/^KINGAMBIT,100,DARK,STEEL/.test(x)&&x.endsWith('/false')),'turn state with Kingambit active')
   answer(w,a);await wait();t+=1000;tick();tick()
   console.log($('#rec').textContent,'|',$('#engine').textContent,clicked)
@@ -80,6 +90,11 @@ async function run(fp){
   assert.equal(clicked.length,2,'a move was played')
  }
  assert.match($('#live').textContent,/Gholdengo/)
+ // The game ends in a win: the record for OU counts it
+ room.battle.stepQueue.push('|win|testbot');room.battle.ended=true;t+=5000;tick()
+ $('nav [data-tab=bot]').click()
+ assert.equal($('#stWon').textContent,'1');assert.equal($('#stLost').textContent,'0');assert.equal($('#stRate').textContent,'100%')
+ assert.match($('#stRateLabel').textContent,/OU/)
  w.close()
 }
 ;(async()=>{E=await import(path.join(__dirname,'../extension/search/movemaster_engine.js'));E.initSync({module:fs.readFileSync(path.join(__dirname,'../extension/search/movemaster_engine_bg.wasm'))});await run(false);await run(true);console.log('OU panel tests passed')})().catch(e=>{console.error(e);process.exit(1)})

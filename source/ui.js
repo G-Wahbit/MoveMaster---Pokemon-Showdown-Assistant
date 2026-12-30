@@ -27,7 +27,11 @@ const SAMPLES=Math.max(2,Math.min(4,(navigator.hardwareConcurrency||2)-1))
 // Sampled battles for the search, with foe sets guessed from usage stats
 function searchPacket(room,s,preview=false){
  const st=native.states(room,{book:bookFor(s.format),usage:usageFor(s.format),n:SAMPLES,preview})
- return st?.length?{states:st,ms:s.searchMs}:null
+ if(!st?.length)return null
+ // With the turn timer running, keep each search to a share of the time left
+ const left=room?.battle?.kickingInactive
+ const ms=s.timerAware&&typeof left==='number'&&left>0?Math.max(300,Math.min(s.searchMs,(left-6)*400)):s.searchMs
+ return {states:st,ms}
 }
 
 // ─── Shell ────────────────────────────────────────────────────────────────
@@ -77,9 +81,11 @@ root.innerHTML='<style>'+css+'</style>'
 +'<small id="formatNote" class="note"></small>'
 +'<div id="teamRow"><div class="field col"><div><span>Search plays in</span><small>Formats left off use the calculator.</small></div>'+checks('searchFormats',[['gen9ou','OU'],['gen9uu','UU'],['gen9ru','RU']])+'</div>'+'<div class="field col"><div><span>Team</span><small id="teamNote">Your Teambuilder teams for this tier. Tap one to use it.</small></div><div id="teams" class="teams" role="listbox" aria-label="Team"></div></div>'
 +seg('lead','Lead at Team Preview','',[['auto','Best matchup'],['first','First slot']])+'</div></div>'
++'<div class="card"><h3>Ready check</h3><div id="ready" class="ready" aria-live="polite"></div></div>'
 +'<div class="card"><h3><span><span class="live-dot" id="botDot" hidden></span>Automated play</span><button class="btn danger" id="stop">Stop</button></h3>'
 +'<div class="stat-grid"><div class="stat"><b id="stDone">0</b><small>Completed</small></div><div class="stat"><b id="stLive">0</b><small>Active</small></div><div class="stat"><b id="stLimit">∞</b><small>Limit</small></div></div>'
-+'<p id="progress"></p>'
++'<div class="stat-grid rec-grid"><div class="stat"><b id="stWon">0</b><small>Won</small></div><div class="stat"><b id="stLost">0</b><small>Lost</small></div><div class="stat"><b id="stRate">–</b><small id="stRateLabel">Win rate</small></div></div>'
++'<p id="progress"></p><button class="btn ghost tiny" id="resetRecord">Reset record</button>'
 +'<div class="field col"><div><span>How games start</span></div><div class="seg" data-seg="mode"><button type="button" data-v="ladder">Ladder search</button><button type="button" data-v="accept">Accept challenges</button><button type="button" data-v="challenge">Challenge a player</button></div></div>'
 +'<div data-mode="challenge">'+text('challengeName','Player to challenge','Sends one challenge per game, in the format above. Stops if they decline.','Showdown username')+'</div>'
 +'<div data-mode="accept">'+text('acceptFrom','Only accept from','Optional. Usernames separated by commas. Blank accepts anyone challenging in the format above.','Anyone')+'</div>'
@@ -140,7 +146,9 @@ root.innerHTML='<style>'+css+'</style>'
  'density,dock,width,scale,opacity,blur,motion,sprites,autoHide')
 +card('Battle view sections',checks('sections',[['moves','Your moves'],['threats','Opponent threats'],['sets','Likely sets'],['field','Field and hazards'],['teams','Team overview']]),'sections')
 +card('Automation',slider('thinkMs','Think time','Minimum wait before submitting a choice.',[300,6000,50],'ms')
- +slider('jitter','Random extra delay','Adds up to this much on top, so turns feel less mechanical.',[0,4000,50],'ms'),'thinkMs,jitter')
+ +slider('jitter','Random extra delay','Adds up to this much on top, so turns feel less mechanical.',[0,4000,50],'ms')
+ +toggle('timerAware','Watch the turn timer','When Showdown\'s timer is on, each search uses at most 40% of the time left.')
+ +toggle('stallGuard','Never stall a turn','If nothing is sent 15 seconds into a turn, plays the calculator\'s pick, or the first legal choice.'),'thinkMs,jitter,timerAware,stallGuard')
 +card('Controls',toggle('hotkeys','Alt + 1–4 picks a move','Works outside chat and text boxes.')
  +toggle('toggleKey','Alt + T collapses the panel','')+toggle('overlayKey','Alt + O toggles the overlay','')
  +'<small>Escape always stops automated play.</small>','hotkeys,toggleKey,overlayKey')
@@ -174,13 +182,13 @@ let teamsKey=''
 function paintTeams(s=S(),force){
  const box=$('#teams');if(!box||isRandom(s.format))return
  const all=(window.Storage?.teams||[]).filter(t=>t&&t.format===s.format)
- const pick=all.find(t=>t.name===s.teamName)?s.teamName:all[0]?.name||''
+ const want=s.teams?.[s.format]||'',pick=all.find(t=>t.name===want)?want:all[0]?.name||''
  const key=s.format+'|'+pick+'|'+all.map(t=>t.name+':'+t.team?.length).join()+'|'+!!session
  if(key===teamsKey&&!force)return
  teamsKey=key
  $('#teamNote').textContent=all.length?'Your Teambuilder teams for '+FORMATS[s.format].label+'. Tap one to use it.':'No '+FORMATS[s.format].label+' teams in your Teambuilder yet. Build one there and it shows up here.'
  box.innerHTML=all.map((t,i)=>'<button class="teamcard'+(t.name===pick?' on':'')+'" role="option" aria-selected="'+(t.name===pick)+'" data-team="'+i+'"'+(session?' disabled':'')+'><span class="tn">'+esc(t.name||'Untitled')+'</span><span class="tm">'+teamSpecies(t).map(n=>S().sprites?V.icon(n):'<i>'+esc(n.slice(0,3))+'</i>').join('')+'</span></button>').join('')
- box.onclick=e=>{const b=e.target.closest('[data-team]');if(!b||session)return;const t=all[+b.dataset.team];if(t){settings.set({teamName:t.name});info('Team: '+(t.name||'Untitled'))}}
+ box.onclick=e=>{const b=e.target.closest('[data-team]');if(!b||session)return;const t=all[+b.dataset.team];if(t){settings.set({teams:{[s.format]:t.name}});info(FORMATS[s.format].label+' team: '+(t.name||'Untitled'))}}
 }
 
 function syncControls(s=S()){
@@ -197,6 +205,7 @@ function syncControls(s=S()){
  for(const el of $$('[data-mode]'))el.hidden=el.dataset.mode!==s.mode
  $('#teamRow').hidden=isRandom(s.format)
  paintTeams(s)
+ if($('#stWon'))paintRecord()
  $('#formatNote').textContent=isRandom(s.format)?(s.neural?'Gladion':'The calculator')+' with the Random Battle set list. Laddering uses the format picked on Home.':(engineFor(s)==='search'?'The built-in search plays each turn, guessing foe sets from '+FORMATS[s.format].label+' usage stats.':'Calculator with Smogon\'s '+FORMATS[s.format].label+' sets.')+' You need '+({OU:'an',UU:'a',RU:'an'}[FORMATS[s.format].label]||'a')+' '+FORMATS[s.format].label+' team in the Teambuilder.'
  $('#customAccent').value=s.customAccent||settings.accent(s)[0]
  $('#ovBtn').classList.toggle('on',s.overlay)
@@ -417,6 +426,54 @@ function showHistory(){
 // ─── Bot session ─────────────────────────────────────────────────────────
 let last='',lastChoice='',lastSwitch=-20,bound='',cache=null,previousRoom='',session,leadSent=''
 function lock(v){$('#width').disabled=$('#limit').disabled=v;syncControls()}
+// ─── Record ──────────────────────────────────────────────────────────────
+// Wins and losses for each tier, from games the bot played. Kept in this browser only.
+const RECORD='movemaster.record.v1'
+const records_=()=>{try{return JSON.parse(localStorage.getItem(RECORD))||{}}catch{return {}}}
+function resultOf(r){
+ const lines=r?.battle?.stepQueue||[]
+ const end=[...lines].reverse().find(l=>typeof l==='string'&&/^\|(win|tie)(\||$)/.test(l))
+ if(!end)return null
+ if(end.startsWith('|tie'))return 't'
+ return id(end.slice(5))===user()?'w':'l'
+}
+function tally(format,r){
+ const res=resultOf(r);if(!res)return
+ const all=records_(),f=all[format]||{w:0,l:0,t:0};f[res]++;all[format]=f
+ try{localStorage.setItem(RECORD,JSON.stringify(all))}catch{}
+ paintRecord()
+}
+function paintRecord(){
+ const s=S(),f=records_()[s.format]||{w:0,l:0,t:0},n=f.w+f.l
+ $('#stWon').textContent=f.w;$('#stLost').textContent=f.l;$('#stRate').textContent=n?Math.round(100*f.w/n)+'%':'–'
+ $('#stRateLabel').textContent='Win rate · '+(FORMATS[s.format].random?'Randoms':FORMATS[s.format].label)
+}
+$('#resetRecord').onclick=()=>{const all=records_();delete all[S().format];try{localStorage.setItem(RECORD,JSON.stringify(all))}catch{};paintRecord();info('Record reset for '+fmtLabel())}
+
+// ─── Ready check ─────────────────────────────────────────────────────────
+// Everything automated play needs, with what to do about anything missing.
+function checks_(){
+ const s=S(),random=isRandom(s.format),e=engineFor(s),out=[]
+ const add=(state,label,detail)=>out.push({state,label,detail})
+ add(user()?'ok':'bad','Logged in to Showdown',user()?'As '+user():'Log in on Showdown first.')
+ add(window.app?.rooms?'ok':'bad','Classic Showdown client',window.app?.rooms?'':'Open play.pokemonshowdown.com in the classic client.')
+ add(allowed()?'ok':'bad','Bot account confirmed',allowed()?'':'Confirm it under Registered bot account below.')
+ if(!random){
+  const all=(window.Storage?.teams||[]).filter(t=>t&&t.format===s.format),want=s.teams?.[s.format]
+  const t=all.find(t=>t.name===want)||all[0]
+  add(t&&window.app?.sendTeam?'ok':'bad',FORMATS[s.format].label+' team',!window.app?.sendTeam?'Needs the classic Showdown client to send a team.':t?(t.name||'Untitled'):'Build one in the Teambuilder, then pick it above.')
+ }
+ if(e){const g=G(e);add(g.state==='online'?'ok':g.state==='offline'?'warn':'wait',e==='search'?'Search engine':'Gladion',g.state==='online'?(g.ms!=null?'Last turn '+fmtMs(g.ms):'Ready'):g.state==='offline'?(e==='search'?'Not responding. Reload the extension. The calculator plays meanwhile.':'Not running. Start Gladion.cmd. The calculator plays meanwhile.'):'Checking')}
+ else add('info','Engine',random?'Gladion is off, so the calculator plays.':'The search is off for '+FORMATS[s.format].label+', so the calculator plays.')
+ if([...document.querySelectorAll('.ps-overlay,.ps-popup')].some(visible))add('warn','Showdown popup open','Close it so the bot can act.')
+ return out
+}
+let readyKey=''
+function paintReady(){
+ const c=checks_(),k=JSON.stringify(c);if(k===readyKey)return;readyKey=k
+ $('#ready').innerHTML=c.map(r=>'<div class="rd '+r.state+'"><i></i><span>'+esc(r.label)+'</span><small>'+esc(r.detail||'')+'</small></div>').join('')
+}
+
 function botStats(){
  const s=session
  $('#botDot').hidden=!s
@@ -445,9 +502,11 @@ $('#auto').onchange=()=>{
  if(!allowed()){tab('bot');$('#account').open=true;return stop('Confirm the registered bot username before enabling.')}
  const s=S(),raw=$('#limit').value.trim(),width=Number($('#width').value)
  if(raw&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(+raw)||+raw<1)||!Number.isSafeInteger(width)||width<1)return stop('Enter positive whole numbers or leave Game limit blank.')
+ const blocker=checks_().find(c=>c.state==='bad');if(blocker)return stop(blocker.label+': '+blocker.detail)
  if(s.mode==='challenge'&&!id(s.challengeName))return stop('Enter the username to challenge first.')
  if(s.mode==='challenge'&&id(s.challengeName)===user())return stop('You can\'t challenge your own account.')
- bound=user();session=new Session(raw?Number(raw):Infinity,width,{format:s.format,label:fmtLabel(s.format),random:isRandom(s.format),mode:s.mode,target:s.challengeName,allow:s.acceptFrom,team:s.teamName});lock(true)
+ bound=user();session=new Session(raw?Number(raw):Infinity,width,{format:s.format,label:fmtLabel(s.format),random:isRandom(s.format),mode:s.mode,target:s.challengeName,allow:s.acceptFrom,team:s.teams?.[s.format]||''});lock(true)
+ session.onDone=(id,r)=>tally(s.format,r)
  cache=null;previousRoom='';records=[];showHistory();botStats()
  info({ladder:'Automated mode on. Searching ',accept:'Automated mode on. Accepting challenges in ',challenge:'Automated mode on. Challenging '+s.challengeName+' in '}[s.mode]+fmtLabel(s.format)+'. Esc stops it.')
  refresh()
@@ -606,6 +665,7 @@ function preview(el,room,rid,st){
   cache={key,preview:true,req:room.request||room.battle?.request,leads,foes,x,engine,since:Date.now(),delay:s.thinkMs+Math.random()*s.jitter,token:++serial,timeout:waitFor(engine,s)}
   // The search also picks the lead at Team Preview.
   const pkt=engine==='search'&&searchPacket(room,s,true)
+  if(pkt?.ms)cache.timeout=pkt.ms+2500
   if(pkt){cache.pending=true;window.postMessage({kind:'movemaster.ask',token:serial,packet:pkt,engine,timeout:Math.max(600,cache.timeout-150)},location.origin)}
   render(buildLive(cache));renderRec();ov.clear();glPaint()
   $('#turn').textContent='Team Preview · '+FORMATS[s.format].label
@@ -639,7 +699,7 @@ function tick(){
  }
  if(engineFor(s)&&Date.now()-G().checked>(G().state==='online'?30000:8000))health()
  if(!random)loadBook(s.format)
- if(S().tab==='bot')paintTeams(s)
+ if(S().tab==='bot'){paintTeams(s);paintReady()}
  const wantMini=s.autoHide&&!el
  if(wantMini!==autoMini){autoMini=wantMini;paintMini()}
  if(!el){
@@ -680,7 +740,7 @@ function tick(){
   if(s.overlay&&s.hud.switches)cache.switchInfo=switchInfo(x,a,opts)
   render(buildLive(cache))
   const pkt=neuralOn&&x.participant&&!x.wait&&opts.length&&(engine==='search'?searchPacket(room,s):packet(room))
-  cache.engine=engine;cache.req=room.request||room.battle?.request;cache.timeout=waitFor(engine,s)
+  cache.engine=engine;cache.req=room.request||room.battle?.request;cache.timeout=pkt?.ms?pkt.ms+2500:waitFor(engine,s)
   $('#engine').textContent=!engine?'Calculator'+(random?'':' · '+FORMATS[s.format].label):!opts.length?'Waiting for turn':!pkt?'No protocol data · calculator':engine==='search'?'Searching…':'Evaluating locally…'
   if(pkt){
    cache.pending=true
@@ -726,7 +786,19 @@ function tick(){
    Object.assign(st,{lastChoice,lastSwitch,sent:room.request||room.battle?.request,rqid:x.rq})
    info('Submitted · '+pick.label+' · Esc to stop');o.b.click()
   }
- }else if(auto.checked&&opts.length&&!cache.pick)info('No reliable selection. Choose manually this turn.')
+ }else if(auto.checked&&opts.length&&!cache.pick&&!s.stallGuard)info('No reliable selection. Choose manually this turn.')
+ // Backstop: if nothing has been sent long after the turn began, play the calculator's pick, or the first legal choice
+ if(s.stallGuard&&auto.checked&&st&&opts.length&&x.participant&&!x.wait&&!room.choice?.waiting&&allowed()&&Date.now()-cache.since>Math.max(15000,(cache.timeout||0)+8000)){
+  const token=[rid,x.rq??x.turn,x.turn,x.me.name,x.forced].join('|')
+  if(token!==lastChoice&&(!st.sent||st.sent!==(room.request||room.battle?.request)||st.rqid!==x.rq)&&![...document.querySelectorAll('.ps-overlay,.ps-popup')].some(visible)){
+   const want=cache.calc||cache.pick,o=want&&opts.find(o=>o.type===want.type&&o.pos===want.pos&&visible(o.b)&&!o.b.disabled)||opts.find(o=>visible(o.b)&&!o.b.disabled)
+   if(o){
+    lastChoice=token;if(o.type==='switch')lastSwitch=x.turn
+    Object.assign(st,{lastChoice,lastSwitch,sent:room.request||room.battle?.request,rqid:x.rq})
+    info('Turn was stalling, so the '+(want&&o.type===want.type&&o.pos===want.pos?'calculator\'s pick':'first legal choice')+' was played · Esc to stop');o.b.click()
+   }
+  }
+ }
 }
 
 // ─── Boot ────────────────────────────────────────────────────────────────

@@ -204,6 +204,14 @@ button.btn.ghost:hover{color:var(--fg);border-color:var(--line2)}
 .teamcard .tm{display:flex;flex-wrap:wrap;gap:0;max-width:100%}
 .teamcard .tm>*{flex:none}
 .teamcard .tm i{font-style:normal;font-size:10px;opacity:.7;width:22px;text-align:center}
+.ready{display:grid;gap:2px}
+.rd{display:grid;grid-template-columns:14px 1fr;column-gap:8px;align-items:baseline;padding:5px 0}
+.rd i{width:8px;height:8px;border-radius:50%;background:var(--fg3);align-self:center;grid-row:span 2}
+.rd.ok i{background:var(--good)}.rd.bad i{background:var(--bad);box-shadow:0 0 8px var(--bad)}.rd.warn i{background:var(--mid)}.rd.wait i{background:var(--a2);animation:pulse 1.2s ease-in-out infinite}
+.rd span{font-size:12.5px;font-weight:600}.rd small{grid-column:2;font-size:11px;color:var(--fg2)}.rd small:empty{display:none}
+.rd.bad span{color:var(--bad)}
+.rec-grid{margin-top:8px}
+.btn.tiny{font-size:11px;padding:3px 8px;margin-top:2px}
 .sub{margin:12px 0 2px;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--a2)}
 .note{display:block;margin-top:6px;line-height:1.4}
 .credits{text-align:center;display:block;line-height:1.5}
